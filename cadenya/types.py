@@ -690,6 +690,8 @@ class AgentVariationInfo:
             agent_pool_count=_req(data, "AgentVariationInfo", "agentPoolCount"),
         )
 
+AgentVariationSpecSubAgentEvents = Literal["SUB_AGENT_EVENTS_UNSPECIFIED", "SUB_AGENT_EVENTS_NONE", "SUB_AGENT_EVENTS_INTERACTIVE", "SUB_AGENT_EVENTS_ALL"]
+
 
 @dataclass
 class AgentVariationSpec:
@@ -704,6 +706,7 @@ class AgentVariationSpec:
     first_user_message_template: Optional[str] = None
     assignments: Optional[List[VariationAssignment]] = None
     memory_layer_assignments: Optional[List[VariationMemoryLayerAssignment]] = None
+    sub_agent_events: Optional[AgentVariationSpecSubAgentEvents] = None
 
     @staticmethod
     def _from_json(data: Any) -> "AgentVariationSpec":
@@ -717,6 +720,7 @@ class AgentVariationSpec:
             first_user_message_template=data.get("firstUserMessageTemplate"),
             assignments=None if data.get("assignments") is None else [_decode_VariationAssignment(item) for item in (data.get("assignments"))],
             memory_layer_assignments=None if data.get("memoryLayerAssignments") is None else [VariationMemoryLayerAssignment._from_json(item) for item in (data.get("memoryLayerAssignments"))],
+            sub_agent_events=data.get("subAgentEvents"),
         )
 
 
@@ -2268,6 +2272,19 @@ class ListObjectiveContextWindowsResponse:
 
 
 @dataclass
+class ListObjectiveElicitationsResponse:
+    items: List[ObjectiveElicitation]
+    pagination: Optional[Page] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ListObjectiveElicitationsResponse":
+        return ListObjectiveElicitationsResponse(
+            items=None if _req(data, "ListObjectiveElicitationsResponse", "items") is None else [ObjectiveElicitation._from_json(item) for item in (_req(data, "ListObjectiveElicitationsResponse", "items"))],
+            pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
+        )
+
+
+@dataclass
 class ListObjectiveEventsResponse:
     items: List[ObjectiveEvent]
     pagination: Optional[Page] = None
@@ -3059,6 +3076,90 @@ class ObjectiveDiagnostics:
             cached_input_tokens=_req(data, "ObjectiveDiagnostics", "cachedInputTokens"),
         )
 
+ObjectiveElicitationState = Literal["OBJECTIVE_ELICITATION_STATE_UNSPECIFIED", "OBJECTIVE_ELICITATION_STATE_CREATED", "OBJECTIVE_ELICITATION_STATE_PENDING", "OBJECTIVE_ELICITATION_STATE_RESPONDED", "OBJECTIVE_ELICITATION_STATE_EXPIRED", "OBJECTIVE_ELICITATION_STATE_CANCELLED"]
+
+
+@dataclass
+class ObjectiveElicitation:
+    """ObjectiveElicitation is one request for input that a tool's server made  while a tool call was running. The tool call waits until every elicitation  of its current turn has a response, then runs again with the responses."""
+
+    metadata: OperationMetadata
+    data: ObjectiveElicitationData
+    state: ObjectiveElicitationState
+    response: Optional[ObjectiveElicitationResponse] = None
+    info: Optional[ObjectiveElicitationInfo] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveElicitation":
+        return ObjectiveElicitation(
+            metadata=None if _req(data, "ObjectiveElicitation", "metadata") is None else OperationMetadata._from_json(_req(data, "ObjectiveElicitation", "metadata")),
+            data=None if _req(data, "ObjectiveElicitation", "data") is None else ObjectiveElicitationData._from_json(_req(data, "ObjectiveElicitation", "data")),
+            state=_req(data, "ObjectiveElicitation", "state"),
+            response=None if data.get("response") is None else ObjectiveElicitationResponse._from_json(data.get("response")),
+            info=None if data.get("info") is None else ObjectiveElicitationInfo._from_json(data.get("info")),
+        )
+
+ObjectiveElicitationDataMode = Literal["ELICITATION_MODE_UNSPECIFIED", "ELICITATION_MODE_FORM"]
+
+
+@dataclass
+class ObjectiveElicitationData:
+    """ObjectiveElicitationData is the request as the tool's server sent it."""
+
+    tool_call_id: str
+    turn_sequence: int
+    request_key: str
+    mode: ObjectiveElicitationDataMode
+    message: str
+    requested_schema: Optional[Dict[str, Any]] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveElicitationData":
+        return ObjectiveElicitationData(
+            tool_call_id=_req(data, "ObjectiveElicitationData", "toolCallId"),
+            turn_sequence=_req(data, "ObjectiveElicitationData", "turnSequence"),
+            request_key=_req(data, "ObjectiveElicitationData", "requestKey"),
+            mode=_req(data, "ObjectiveElicitationData", "mode"),
+            message=_req(data, "ObjectiveElicitationData", "message"),
+            requested_schema=data.get("requestedSchema"),
+        )
+
+
+@dataclass
+class ObjectiveElicitationInfo:
+    """ObjectiveElicitationInfo holds the timestamps of the elicitation's lifecycle."""
+
+    opened_at: Optional[datetime] = None
+    responded_at: Optional[datetime] = None
+    expires_at: Optional[datetime] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveElicitationInfo":
+        return ObjectiveElicitationInfo(
+            opened_at=None if data.get("openedAt") is None else parse_datetime(data.get("openedAt")),
+            responded_at=None if data.get("respondedAt") is None else parse_datetime(data.get("respondedAt")),
+            expires_at=None if data.get("expiresAt") is None else parse_datetime(data.get("expiresAt")),
+        )
+
+ObjectiveElicitationResponseAction = Literal["ELICITATION_ACTION_UNSPECIFIED", "ELICITATION_ACTION_ACCEPT", "ELICITATION_ACTION_DECLINE", "ELICITATION_ACTION_CANCEL"]
+
+
+@dataclass
+class ObjectiveElicitationResponse:
+    """ObjectiveElicitationResponse is what the responder chose and submitted."""
+
+    action: ObjectiveElicitationResponseAction
+    content: Optional[Dict[str, Any]] = None
+    responded_by: Optional[Profile] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveElicitationResponse":
+        return ObjectiveElicitationResponse(
+            action=_req(data, "ObjectiveElicitationResponse", "action"),
+            content=data.get("content"),
+            responded_by=None if data.get("respondedBy") is None else Profile._from_json(data.get("respondedBy")),
+        )
+
 
 @dataclass
 class ObjectiveEpisodicConfig:
@@ -3114,7 +3215,7 @@ class ObjectiveEvent:
             iteration_id=data.get("iterationId"),
         )
 
-ObjectiveEventData = Union["ObjectiveEventData_UserMessage", "ObjectiveEventData_ToolApprovalRequested", "ObjectiveEventData_ToolApproved", "ObjectiveEventData_ToolDenied", "ObjectiveEventData_ToolCalled", "ObjectiveEventData_Error", "ObjectiveEventData_AssistantMessage", "ObjectiveEventData_ToolResult", "ObjectiveEventData_ToolError", "ObjectiveEventData_ContextWindowCompacted", "ObjectiveEventData_MemoryRead", "ObjectiveEventData_Cancelled", "ObjectiveEventData_SubAgentSpawned", "ObjectiveEventData_SubAgentUpdated", "ObjectiveEventData_Finalized", "ObjectiveEventData_Notice", "ObjectiveEventData_TimedOut", "ObjectiveEventData_Reasoning", "ObjectiveEventData_StateChanged", "ObjectiveEventData_Heartbeat", "ObjectiveEventData_Interrupted", "ObjectiveEventData_AssistantMessageDelta", "ObjectiveEventData_ReasoningDelta"]
+ObjectiveEventData = Union["ObjectiveEventData_UserMessage", "ObjectiveEventData_ToolApprovalRequested", "ObjectiveEventData_ToolApproved", "ObjectiveEventData_ToolDenied", "ObjectiveEventData_ToolCalled", "ObjectiveEventData_Error", "ObjectiveEventData_AssistantMessage", "ObjectiveEventData_ToolResult", "ObjectiveEventData_ToolError", "ObjectiveEventData_ContextWindowCompacted", "ObjectiveEventData_MemoryRead", "ObjectiveEventData_Cancelled", "ObjectiveEventData_SubAgentSpawned", "ObjectiveEventData_SubAgentUpdated", "ObjectiveEventData_Finalized", "ObjectiveEventData_Notice", "ObjectiveEventData_TimedOut", "ObjectiveEventData_Reasoning", "ObjectiveEventData_StateChanged", "ObjectiveEventData_Heartbeat", "ObjectiveEventData_Interrupted", "ObjectiveEventData_AssistantMessageDelta", "ObjectiveEventData_ReasoningDelta", "ObjectiveEventData_ToolElicitationRequested", "ObjectiveEventData_ToolElicitationResponded", "ObjectiveEventData_ToolTaskStarted", "ObjectiveEventData_ToolTaskFinished"]
 
 
 def _decode_ObjectiveEventData(data: Any) -> Any:
@@ -3169,6 +3270,14 @@ def _decode_ObjectiveEventData(data: Any) -> Any:
         return ObjectiveEventData_AssistantMessageDelta._from_json(data)
     if tag == "reasoningDelta":
         return ObjectiveEventData_ReasoningDelta._from_json(data)
+    if tag == "toolElicitationRequested":
+        return ObjectiveEventData_ToolElicitationRequested._from_json(data)
+    if tag == "toolElicitationResponded":
+        return ObjectiveEventData_ToolElicitationResponded._from_json(data)
+    if tag == "toolTaskStarted":
+        return ObjectiveEventData_ToolTaskStarted._from_json(data)
+    if tag == "toolTaskFinished":
+        return ObjectiveEventData_ToolTaskFinished._from_json(data)
     raise ValueError(f"ObjectiveEventData: unknown type {tag!r}")
 
 
@@ -3400,7 +3509,7 @@ class ObjectiveTool:
 
 ObjectiveToolCallStatus = Literal["TOOL_CALL_STATUS_UNSPECIFIED", "TOOL_CALL_STATUS_AUTO_APPROVED", "TOOL_CALL_STATUS_WAITING_FOR_APPROVAL", "TOOL_CALL_STATUS_APPROVED", "TOOL_CALL_STATUS_DENIED"]
 
-ObjectiveToolCallExecutionStatus = Literal["TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED"]
+ObjectiveToolCallExecutionStatus = Literal["TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"]
 
 
 @dataclass
@@ -3451,6 +3560,7 @@ class ObjectiveToolCallInfo:
     created_by: Optional[Profile] = None
     tool: Optional[BareMetadata] = None
     tool_set: Optional[BareMetadata] = None
+    task: Optional[ObjectiveToolCallTask] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ObjectiveToolCallInfo":
@@ -3459,6 +3569,7 @@ class ObjectiveToolCallInfo:
             created_by=None if data.get("createdBy") is None else Profile._from_json(data.get("createdBy")),
             tool=None if data.get("tool") is None else BareMetadata._from_json(data.get("tool")),
             tool_set=None if data.get("toolSet") is None else BareMetadata._from_json(data.get("toolSet")),
+            task=None if data.get("task") is None else ObjectiveToolCallTask._from_json(data.get("task")),
         )
 
 
@@ -3538,9 +3649,34 @@ class ObjectiveToolCallResult_TextBlock:
             size_bytes=data.get("sizeBytes"),
         )
 
+ObjectiveToolCallTaskState = Literal["OBJECTIVE_TOOL_CALL_TASK_STATE_UNSPECIFIED", "OBJECTIVE_TOOL_CALL_TASK_STATE_WORKING", "OBJECTIVE_TOOL_CALL_TASK_STATE_INPUT_REQUIRED", "OBJECTIVE_TOOL_CALL_TASK_STATE_COMPLETED", "OBJECTIVE_TOOL_CALL_TASK_STATE_FAILED", "OBJECTIVE_TOOL_CALL_TASK_STATE_CANCELLED", "OBJECTIVE_TOOL_CALL_TASK_STATE_LOST", "OBJECTIVE_TOOL_CALL_TASK_STATE_TIMED_OUT"]
+
+
+@dataclass
+class ObjectiveToolCallTask:
+    """ObjectiveToolCallTask describes the long-running task a tool's server  started in place of an immediate result. The tool call waits for the task  and takes the task's result as its own."""
+
+    state: ObjectiveToolCallTaskState
+    started_at: datetime
+    expires_at: datetime
+    status_message: Optional[str] = None
+    last_polled_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveToolCallTask":
+        return ObjectiveToolCallTask(
+            state=_req(data, "ObjectiveToolCallTask", "state"),
+            status_message=data.get("statusMessage"),
+            started_at=None if _req(data, "ObjectiveToolCallTask", "startedAt") is None else parse_datetime(_req(data, "ObjectiveToolCallTask", "startedAt")),
+            last_polled_at=None if data.get("lastPolledAt") is None else parse_datetime(data.get("lastPolledAt")),
+            finished_at=None if data.get("finishedAt") is None else parse_datetime(data.get("finishedAt")),
+            expires_at=None if _req(data, "ObjectiveToolCallTask", "expiresAt") is None else parse_datetime(_req(data, "ObjectiveToolCallTask", "expiresAt")),
+        )
+
 ObjectiveToolCallWithResultStatus = Literal["TOOL_CALL_STATUS_UNSPECIFIED", "TOOL_CALL_STATUS_AUTO_APPROVED", "TOOL_CALL_STATUS_WAITING_FOR_APPROVAL", "TOOL_CALL_STATUS_APPROVED", "TOOL_CALL_STATUS_DENIED"]
 
-ObjectiveToolCallWithResultExecutionStatus = Literal["TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED"]
+ObjectiveToolCallWithResultExecutionStatus = Literal["TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"]
 
 
 @dataclass
@@ -3910,6 +4046,27 @@ class ResourceMetadata:
             profile_id=_req(data, "ResourceMetadata", "profileId"),
             created_at=None if _req(data, "ResourceMetadata", "createdAt") is None else parse_datetime(_req(data, "ResourceMetadata", "createdAt")),
             updated_at=None if data.get("updatedAt") is None else parse_datetime(data.get("updatedAt")),
+        )
+
+RespondToObjectiveElicitationRequestAction = Literal["ELICITATION_ACTION_UNSPECIFIED", "ELICITATION_ACTION_ACCEPT", "ELICITATION_ACTION_DECLINE", "ELICITATION_ACTION_CANCEL"]
+
+
+@dataclass
+class RespondToObjectiveElicitationRequest:
+    action: RespondToObjectiveElicitationRequestAction
+    workspace_id: Optional[str] = None
+    objective_id: Optional[str] = None
+    elicitation_id: Optional[str] = None
+    content: Optional[Dict[str, Any]] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RespondToObjectiveElicitationRequest":
+        return RespondToObjectiveElicitationRequest(
+            workspace_id=data.get("workspaceId"),
+            objective_id=data.get("objectiveId"),
+            elicitation_id=data.get("elicitationId"),
+            action=_req(data, "RespondToObjectiveElicitationRequest", "action"),
+            content=data.get("content"),
         )
 
 
@@ -4780,6 +4937,52 @@ class ToolEffective_WidgetArgumentExposure:
 
 
 @dataclass
+class ToolElicitationRequested:
+    """ToolElicitationRequested reports that a tool's server asked for input and  the request is open for a response. Respond with the  RespondToObjectiveElicitation RPC. The tool call waits until every  elicitation of its current turn has a response."""
+
+    tool_call_id: str
+    elicitation: ObjectiveElicitation
+    llm_tool_name: str
+    tool: Optional[CallableTool] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ToolElicitationRequested":
+        return ToolElicitationRequested(
+            tool_call_id=_req(data, "ToolElicitationRequested", "toolCallId"),
+            elicitation=None if _req(data, "ToolElicitationRequested", "elicitation") is None else ObjectiveElicitation._from_json(_req(data, "ToolElicitationRequested", "elicitation")),
+            tool=None if data.get("tool") is None else _decode_CallableTool(data.get("tool")),
+            llm_tool_name=_req(data, "ToolElicitationRequested", "llmToolName"),
+        )
+
+ToolElicitationRespondedAction = Literal["ELICITATION_ACTION_UNSPECIFIED", "ELICITATION_ACTION_ACCEPT", "ELICITATION_ACTION_DECLINE", "ELICITATION_ACTION_CANCEL"]
+
+
+@dataclass
+class ToolElicitationResponded:
+    """ToolElicitationResponded reports that an elicitation received a response."""
+
+    tool_call_id: str
+    elicitation_id: str
+    action: ToolElicitationRespondedAction
+    llm_tool_name: str
+    responded_by: Optional[Profile] = None
+    content: Optional[Dict[str, Any]] = None
+    tool: Optional[CallableTool] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ToolElicitationResponded":
+        return ToolElicitationResponded(
+            tool_call_id=_req(data, "ToolElicitationResponded", "toolCallId"),
+            elicitation_id=_req(data, "ToolElicitationResponded", "elicitationId"),
+            action=_req(data, "ToolElicitationResponded", "action"),
+            responded_by=None if data.get("respondedBy") is None else Profile._from_json(data.get("respondedBy")),
+            content=data.get("content"),
+            tool=None if data.get("tool") is None else _decode_CallableTool(data.get("tool")),
+            llm_tool_name=_req(data, "ToolElicitationResponded", "llmToolName"),
+        )
+
+
+@dataclass
 class ToolError:
     tool_call_id: str
     message: str
@@ -5076,6 +5279,8 @@ class ToolSetAdapter_MCP:
     exclude_tools: Optional[ToolSetAdapter_ToolFilter] = None
     tool_approvals: Optional[ToolSetAdapter_ApprovalRequirementFilter] = None
     just_in_time: Optional[ToolSetAdapter_JustInTime] = None
+    elicitation_timeout: Optional[str] = None
+    task_timeout: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ToolSetAdapter_MCP":
@@ -5086,6 +5291,8 @@ class ToolSetAdapter_MCP:
             exclude_tools=None if data.get("excludeTools") is None else ToolSetAdapter_ToolFilter._from_json(data.get("excludeTools")),
             tool_approvals=None if data.get("toolApprovals") is None else _decode_ToolSetAdapter_ApprovalRequirementFilter(data.get("toolApprovals")),
             just_in_time=None if data.get("justInTime") is None else ToolSetAdapter_JustInTime._from_json(data.get("justInTime")),
+            elicitation_timeout=data.get("elicitationTimeout"),
+            task_timeout=data.get("taskTimeout"),
         )
 
 ToolSetAdapter_OpenAPI = Union["ToolSetAdapter_OpenAPI_Url", "ToolSetAdapter_OpenAPI_UploadId"]
@@ -5346,6 +5553,44 @@ def _decode_ToolSpec_Config(data: Any) -> Any:
     if tag == "bare":
         return ToolSpec_Config_Bare._from_json(data)
     raise ValueError(f"ToolSpec_Config: unknown type {tag!r}")
+
+
+@dataclass
+class ToolTaskFinished:
+    """ToolTaskFinished reports that a tool call stopped waiting for its task.  A completed task is followed by the tool result event."""
+
+    tool_call_id: str
+    task: ObjectiveToolCallTask
+    llm_tool_name: str
+    tool: Optional[CallableTool] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ToolTaskFinished":
+        return ToolTaskFinished(
+            tool_call_id=_req(data, "ToolTaskFinished", "toolCallId"),
+            task=None if _req(data, "ToolTaskFinished", "task") is None else ObjectiveToolCallTask._from_json(_req(data, "ToolTaskFinished", "task")),
+            tool=None if data.get("tool") is None else _decode_CallableTool(data.get("tool")),
+            llm_tool_name=_req(data, "ToolTaskFinished", "llmToolName"),
+        )
+
+
+@dataclass
+class ToolTaskStarted:
+    """ToolTaskStarted reports that a tool's server answered a call with a  long-running task. The tool call waits for the task; no action is needed."""
+
+    tool_call_id: str
+    task: ObjectiveToolCallTask
+    llm_tool_name: str
+    tool: Optional[CallableTool] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ToolTaskStarted":
+        return ToolTaskStarted(
+            tool_call_id=_req(data, "ToolTaskStarted", "toolCallId"),
+            task=None if _req(data, "ToolTaskStarted", "task") is None else ObjectiveToolCallTask._from_json(_req(data, "ToolTaskStarted", "task")),
+            tool=None if data.get("tool") is None else _decode_CallableTool(data.get("tool")),
+            llm_tool_name=_req(data, "ToolTaskStarted", "llmToolName"),
+        )
 
 
 @dataclass
@@ -6019,7 +6264,7 @@ class WebhookDelivery:
 
 WebhookDeliveryDataStatus = Literal["WEBHOOK_DELIVERY_STATUS_UNSPECIFIED", "WEBHOOK_DELIVERY_STATUS_PENDING", "WEBHOOK_DELIVERY_STATUS_COMPLETED", "WEBHOOK_DELIVERY_STATUS_FAILED", "WEBHOOK_DELIVERY_STATUS_DISABLED"]
 
-WebhookDeliveryDataEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA"]
+WebhookDeliveryDataEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"]
 
 
 @dataclass
@@ -7167,6 +7412,58 @@ class ObjectiveEventData_ReasoningDelta:
 
 
 @dataclass
+class ObjectiveEventData_ToolElicitationRequested:
+    type: Literal["toolElicitationRequested"]
+    tool_elicitation_requested: ToolElicitationRequested
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveEventData_ToolElicitationRequested":
+        return ObjectiveEventData_ToolElicitationRequested(
+            type=_req(data, "ObjectiveEventData_ToolElicitationRequested", "type"),
+            tool_elicitation_requested=None if _req(data, "ObjectiveEventData_ToolElicitationRequested", "toolElicitationRequested") is None else ToolElicitationRequested._from_json(_req(data, "ObjectiveEventData_ToolElicitationRequested", "toolElicitationRequested")),
+        )
+
+
+@dataclass
+class ObjectiveEventData_ToolElicitationResponded:
+    type: Literal["toolElicitationResponded"]
+    tool_elicitation_responded: ToolElicitationResponded
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveEventData_ToolElicitationResponded":
+        return ObjectiveEventData_ToolElicitationResponded(
+            type=_req(data, "ObjectiveEventData_ToolElicitationResponded", "type"),
+            tool_elicitation_responded=None if _req(data, "ObjectiveEventData_ToolElicitationResponded", "toolElicitationResponded") is None else ToolElicitationResponded._from_json(_req(data, "ObjectiveEventData_ToolElicitationResponded", "toolElicitationResponded")),
+        )
+
+
+@dataclass
+class ObjectiveEventData_ToolTaskStarted:
+    type: Literal["toolTaskStarted"]
+    tool_task_started: ToolTaskStarted
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveEventData_ToolTaskStarted":
+        return ObjectiveEventData_ToolTaskStarted(
+            type=_req(data, "ObjectiveEventData_ToolTaskStarted", "type"),
+            tool_task_started=None if _req(data, "ObjectiveEventData_ToolTaskStarted", "toolTaskStarted") is None else ToolTaskStarted._from_json(_req(data, "ObjectiveEventData_ToolTaskStarted", "toolTaskStarted")),
+        )
+
+
+@dataclass
+class ObjectiveEventData_ToolTaskFinished:
+    type: Literal["toolTaskFinished"]
+    tool_task_finished: ToolTaskFinished
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveEventData_ToolTaskFinished":
+        return ObjectiveEventData_ToolTaskFinished(
+            type=_req(data, "ObjectiveEventData_ToolTaskFinished", "type"),
+            tool_task_finished=None if _req(data, "ObjectiveEventData_ToolTaskFinished", "toolTaskFinished") is None else ToolTaskFinished._from_json(_req(data, "ObjectiveEventData_ToolTaskFinished", "toolTaskFinished")),
+        )
+
+
+@dataclass
 class CallableTool_Tool:
     type: Literal["tool"]
     tool: ResourceMetadata
@@ -7791,7 +8088,7 @@ AgentServiceListAgentsVariationSelectionMode = Literal["VARIATION_SELECTION_MODE
 
 AgentServiceListAgentFeedbackSentiment = Literal["FEEDBACK_SENTIMENT_UNSPECIFIED", "FEEDBACK_SENTIMENT_POSITIVE", "FEEDBACK_SENTIMENT_NEGATIVE"]
 
-AgentServiceListAgentWebhookDeliveriesEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA"]
+AgentServiceListAgentWebhookDeliveriesEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"]
 
 MemoryServiceListMemoryLayersType = Literal["MEMORY_LAYER_TYPE_UNSPECIFIED", "MEMORY_LAYER_TYPE_EPISODIC", "MEMORY_LAYER_TYPE_SKILLS"]
 
@@ -7799,11 +8096,15 @@ ModelServiceListModelsState = Literal["STATE_UNSPECIFIED", "STATE_ENABLED", "STA
 
 ObjectiveServiceListObjectivesState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
 
+ObjectiveServiceListObjectiveElicitationsState = Literal["OBJECTIVE_ELICITATION_STATE_UNSPECIFIED", "OBJECTIVE_ELICITATION_STATE_CREATED", "OBJECTIVE_ELICITATION_STATE_PENDING", "OBJECTIVE_ELICITATION_STATE_RESPONDED", "OBJECTIVE_ELICITATION_STATE_EXPIRED", "OBJECTIVE_ELICITATION_STATE_CANCELLED"]
+
+RespondToObjectiveElicitationRequestAction2 = Literal["ELICITATION_ACTION_UNSPECIFIED", "ELICITATION_ACTION_ACCEPT", "ELICITATION_ACTION_DECLINE", "ELICITATION_ACTION_CANCEL"]
+
 ObjectiveServiceListObjectiveQueuedActionsState = Literal["STATE_UNSPECIFIED", "STATE_QUEUED", "STATE_SENT", "STATE_REMOVED", "STATE_DISCARDED"]
 
 ObjectiveServiceListObjectiveToolCallsStatus = Literal["TOOL_CALL_STATUS_UNSPECIFIED", "TOOL_CALL_STATUS_AUTO_APPROVED", "TOOL_CALL_STATUS_WAITING_FOR_APPROVAL", "TOOL_CALL_STATUS_APPROVED", "TOOL_CALL_STATUS_DENIED"]
 
-ObjectiveServiceListObjectiveToolCallsExecutionStatus = Literal["TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED"]
+ObjectiveServiceListObjectiveToolCallsExecutionStatus = Literal["TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"]
 
 ToolServiceListToolSetsState = Literal["STATE_UNSPECIFIED", "STATE_ACTIVE", "STATE_ARCHIVED"]
 
@@ -7883,6 +8184,7 @@ AgentVariationSpecParam = TypedDict("AgentVariationSpecParam", {
     "first_user_message_template": str,
     "assignments": List["VariationAssignmentParam"],
     "memory_layer_assignments": List["VariationMemoryLayerAssignmentParam"],
+    "sub_agent_events": "AgentVariationSpecSubAgentEvents",
 }, total=False)
 AgentVariationSpec_CompactionConfigParam = TypedDict("AgentVariationSpec_CompactionConfigParam", {
     "trigger_threshold": float,
@@ -8165,6 +8467,8 @@ ToolSetAdapter_MCPParam = TypedDict("ToolSetAdapter_MCPParam", {
     "exclude_tools": "ToolSetAdapter_ToolFilterParam",
     "tool_approvals": "ToolSetAdapter_ApprovalRequirementFilterParam",
     "just_in_time": "ToolSetAdapter_JustInTimeParam",
+    "elicitation_timeout": str,
+    "task_timeout": str,
 }, total=False)
 ToolSetAdapter_OpenAPIParam = Union["ToolSetAdapter_OpenAPI_UrlParam", "ToolSetAdapter_OpenAPI_UploadIdParam"]
 ToolSetAdapter_StringMatcherParam = Union["ToolSetAdapter_StringMatcher_ExactParam", "ToolSetAdapter_StringMatcher_StartsWithParam", "ToolSetAdapter_StringMatcher_EndsWithParam", "ToolSetAdapter_StringMatcher_ContainsParam", "ToolSetAdapter_StringMatcher_RegexParam"]
@@ -8690,6 +8994,8 @@ _FIELDS_AgentVariationSpec: Dict[str, Any] = {
     "assignments": ("assignments", (lambda _v: [((lambda _v: _encode_VariationAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
     "memory_layer_assignments": ("memoryLayerAssignments", (lambda _v: [((lambda _v: _encode_VariationMemoryLayerAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
     "memoryLayerAssignments": ("memoryLayerAssignments", (lambda _v: [((lambda _v: _encode_VariationMemoryLayerAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "sub_agent_events": ("subAgentEvents", None),
+    "subAgentEvents": ("subAgentEvents", None),
 }
 
 def _encode_AgentVariationSpec(data: Any) -> Any:
@@ -9363,6 +9669,10 @@ _FIELDS_ToolSetAdapter_MCP: Dict[str, Any] = {
     "toolApprovals": ("toolApprovals", (lambda _v: _encode_ToolSetAdapter_ApprovalRequirementFilter(_v))),
     "just_in_time": ("justInTime", (lambda _v: _encode_ToolSetAdapter_JustInTime(_v))),
     "justInTime": ("justInTime", (lambda _v: _encode_ToolSetAdapter_JustInTime(_v))),
+    "elicitation_timeout": ("elicitationTimeout", None),
+    "elicitationTimeout": ("elicitationTimeout", None),
+    "task_timeout": ("taskTimeout", None),
+    "taskTimeout": ("taskTimeout", None),
 }
 
 def _encode_ToolSetAdapter_MCP(data: Any) -> Any:

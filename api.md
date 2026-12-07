@@ -526,6 +526,21 @@ Get objective context usage
 ```python
 client.objectives.retrieve_diagnostics(objective_id: str, *, workspace_id=None) -> GetObjectiveDiagnosticsResponse
 ```
+List objective elicitations
+
+```python
+client.objectives.list_elicitations(objective_id: str, *, workspace_id=None, limit=None, cursor=None, tool_call_id=None, state=None) -> SyncPage[ObjectiveElicitation]
+```
+Get an objective elicitation by ID
+
+```python
+client.objectives.retrieve_elicitation(objective_id: str, *, workspace_id=None, elicitation_id) -> ObjectiveElicitation
+```
+Respond to an elicitation
+
+```python
+client.objectives.respond_to_elicitation(objective_id: str, *, workspace_id=None, elicitation_id, action, content=None) -> ObjectiveElicitation
+```
 List objective events
 
 ```python
