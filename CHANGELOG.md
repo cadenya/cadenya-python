@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/cadenya/cadenya-python/compare/v1.10.0...v1.11.0) (2026-12-07)
+
+
+### Features
+
+* tool elicitations, long-running tool tasks, and the sub-agent events setting ([#39](https://github.com/cadenya/cadenya-python/issues/39)) ([0b8e1bc](https://github.com/cadenya/cadenya-python/commit/0b8e1bc9fcb7b8556410ca366924b1c2976ad537))
+
 ## [1.10.0](https://github.com/cadenya/cadenya-python/compare/v1.9.0...v1.10.0) (2026-11-23)
 
 
