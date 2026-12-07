@@ -160,6 +160,70 @@ class Objectives:
         _data = self._core.request("GET", _path, request_options=request_options)
         return decode_response("objectives.retrieve_diagnostics", _data, lambda _d: types.GetObjectiveDiagnosticsResponse._from_json(_d))
 
+    def list_elicitations(
+        self,
+        objective_id: str,
+        *,
+        workspace_id: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        tool_call_id: Optional[str] = None,
+        state: Optional[types.ObjectiveServiceListObjectiveElicitationsState] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> SyncPage[types.ObjectiveElicitation]:
+        """List objective elicitations"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/objectives/{path_param('objectiveId', objective_id)}/elicitations"
+        _query = {
+            "limit": limit,
+            "cursor": cursor,
+            "toolCallId": tool_call_id,
+            "state": state,
+        }
+        _data = self._core.request("GET", _path, query=_query, request_options=request_options) or {}
+        _items = decode_response("objectives.list_elicitations", _data, lambda _d: [types.ObjectiveElicitation._from_json(item) for item in (_d.get("items") or [])])
+        _next_cursor = (((_data).get("pagination") or {})).get("nextCursor") or ""
+
+        def _fetch(_cursor: str) -> SyncPage[types.ObjectiveElicitation]:
+            return self.list_elicitations(objective_id, workspace_id=workspace_id, limit=limit, cursor=_cursor, tool_call_id=tool_call_id, state=state, request_options=request_options)
+
+        return SyncPage(_items, _next_cursor, _fetch)
+
+    def retrieve_elicitation(
+        self,
+        objective_id: str,
+        *,
+        elicitation_id: str,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.ObjectiveElicitation:
+        """Get an objective elicitation by ID"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/objectives/{path_param('objectiveId', objective_id)}/elicitations/{path_param('elicitationId', elicitation_id)}"
+        _data = self._core.request("GET", _path, request_options=request_options)
+        return decode_response("objectives.retrieve_elicitation", _data, lambda _d: types.ObjectiveElicitation._from_json(_d))
+
+    def respond_to_elicitation(
+        self,
+        objective_id: str,
+        *,
+        elicitation_id: str,
+        action: types.RespondToObjectiveElicitationRequestAction2,
+        workspace_id: Optional[str] = None,
+        content: Optional[Dict[str, Any]] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.ObjectiveElicitation:
+        """Respond to an elicitation"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/objectives/{path_param('objectiveId', objective_id)}/elicitations/{path_param('elicitationId', elicitation_id)}:respond"
+        _body = {
+            "action": action,
+            "content": content,
+        }
+        _body = {_k: _v for _k, _v in _body.items() if _v is not None}
+        _data = self._core.request("POST", _path, body=_body, request_options=request_options)
+        return decode_response("objectives.respond_to_elicitation", _data, lambda _d: types.ObjectiveElicitation._from_json(_d))
+
     def list_events(
         self,
         objective_id: str,
