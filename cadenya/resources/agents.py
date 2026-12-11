@@ -11,12 +11,14 @@ from .._sse import Stream
 
 
 from .agent_schedules import AgentSchedules
+from .agent_skills import AgentSkills
 from .agent_variations import AgentVariations
 
 class Agents:
     def __init__(self, core: Core) -> None:
         self._core = core
         self.schedules = AgentSchedules(core)
+        self.skills = AgentSkills(core)
         self.variations = AgentVariations(core)
 
     def list(

@@ -362,25 +362,27 @@ def _decode_AddAgentVariationAssignmentRequest(data: Any) -> Any:
         return AddAgentVariationAssignmentRequest_AgentPoolId._from_json(data)
     raise ValueError(f"AddAgentVariationAssignmentRequest: unknown type {tag!r}")
 
+AddAgentVariationSkillRequestExecution = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
+
 
 @dataclass
-class AddAgentVariationMemoryLayerRequest:
-    """Attach a memory layer to a variation. Use UpdateAgentVariationMemoryLayer or  replace the spec list to reposition an existing layer. Rejected when:    - the layer is already assigned, regardless of position (AlreadyExists)    - the layer is system-managed (FailedPrecondition)    - the variation is already at the 10-assignment cap (FailedPrecondition)    - the position is already in use on this variation (InvalidArgument)"""
+class AddAgentVariationSkillRequest:
+    """Assign a skill of the variation's agent to the variation. Use  UpdateAgentVariationSkill to change how an assigned skill runs. Rejected  when:    - the skill belongs to another agent (InvalidArgument)    - the skill is already assigned, or the variation already assigns a skill      with the same key (AlreadyExists)    - the variation is already at the 32-skill cap (FailedPrecondition)"""
 
-    memory_layer_id: str
+    skill_id: str
     workspace_id: Optional[str] = None
     agent_id: Optional[str] = None
     variation_id: Optional[str] = None
-    position: Optional[int] = None
+    execution: Optional[AddAgentVariationSkillRequestExecution] = None
 
     @staticmethod
-    def _from_json(data: Any) -> "AddAgentVariationMemoryLayerRequest":
-        return AddAgentVariationMemoryLayerRequest(
+    def _from_json(data: Any) -> "AddAgentVariationSkillRequest":
+        return AddAgentVariationSkillRequest(
             workspace_id=data.get("workspaceId"),
             agent_id=data.get("agentId"),
             variation_id=data.get("variationId"),
-            memory_layer_id=_req(data, "AddAgentVariationMemoryLayerRequest", "memoryLayerId"),
-            position=data.get("position"),
+            skill_id=_req(data, "AddAgentVariationSkillRequest", "skillId"),
+            execution=data.get("execution"),
         )
 
 
@@ -611,6 +613,93 @@ class AgentScheduleSpec_Schedule:
             timezone=data.get("timezone"),
         )
 
+
+@dataclass
+class AgentSkill:
+    """AgentSkill is a block of Markdown instructions owned by an agent. The model  sees a skill's key and description, and loads the body when it uses the  skill. This is the summary view: it carries no body. Create, Get and Update  return AgentSkillDetail, which does."""
+
+    metadata: ResourceMetadata
+    spec: AgentSkillSpec
+    info: AgentSkillInfo
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentSkill":
+        return AgentSkill(
+            metadata=None if _req(data, "AgentSkill", "metadata") is None else ResourceMetadata._from_json(_req(data, "AgentSkill", "metadata")),
+            spec=None if _req(data, "AgentSkill", "spec") is None else AgentSkillSpec._from_json(_req(data, "AgentSkill", "spec")),
+            info=None if _req(data, "AgentSkill", "info") is None else AgentSkillInfo._from_json(_req(data, "AgentSkill", "info")),
+        )
+
+
+@dataclass
+class AgentSkillDetail:
+    """AgentSkillDetail is an AgentSkill with its body."""
+
+    metadata: ResourceMetadata
+    spec: AgentSkillSpec
+    info: AgentSkillInfo
+    content: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentSkillDetail":
+        return AgentSkillDetail(
+            metadata=None if _req(data, "AgentSkillDetail", "metadata") is None else ResourceMetadata._from_json(_req(data, "AgentSkillDetail", "metadata")),
+            spec=None if _req(data, "AgentSkillDetail", "spec") is None else AgentSkillSpec._from_json(_req(data, "AgentSkillDetail", "spec")),
+            info=None if _req(data, "AgentSkillDetail", "info") is None else AgentSkillInfo._from_json(_req(data, "AgentSkillDetail", "info")),
+            content=_req(data, "AgentSkillDetail", "content"),
+        )
+
+
+@dataclass
+class AgentSkillInfo:
+    """AgentSkillInfo is read-only data about a skill."""
+
+    size_bytes: str
+    content_digest: str
+    variation_count: int
+    agent: Optional[BareMetadata] = None
+    created_by: Optional[Profile] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentSkillInfo":
+        return AgentSkillInfo(
+            size_bytes=_req(data, "AgentSkillInfo", "sizeBytes"),
+            content_digest=_req(data, "AgentSkillInfo", "contentDigest"),
+            agent=None if data.get("agent") is None else BareMetadata._from_json(data.get("agent")),
+            created_by=None if data.get("createdBy") is None else Profile._from_json(data.get("createdBy")),
+            variation_count=_req(data, "AgentSkillInfo", "variationCount"),
+        )
+
+
+@dataclass
+class AgentSkillSource:
+    """AgentSkillSource names the agent skill an objective skill was copied from."""
+
+    agent_skill: BareMetadata
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentSkillSource":
+        return AgentSkillSource(
+            agent_skill=None if _req(data, "AgentSkillSource", "agentSkill") is None else BareMetadata._from_json(_req(data, "AgentSkillSource", "agentSkill")),
+        )
+
+
+@dataclass
+class AgentSkillSpec:
+    """AgentSkillSpec is the part of a skill the model is shown before it loads  the body."""
+
+    key: str
+    description: str
+    frontmatter: Optional[SkillFrontmatter] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentSkillSpec":
+        return AgentSkillSpec(
+            key=_req(data, "AgentSkillSpec", "key"),
+            description=_req(data, "AgentSkillSpec", "description"),
+            frontmatter=None if data.get("frontmatter") is None else SkillFrontmatter._from_json(data.get("frontmatter")),
+        )
+
 AgentSpecVariationSelectionMode = Literal["VARIATION_SELECTION_MODE_UNSPECIFIED", "VARIATION_SELECTION_MODE_RANDOM", "VARIATION_SELECTION_MODE_WEIGHTED"]
 
 
@@ -667,10 +756,10 @@ class AgentVariationInfo:
     sub_agent_count: int
     score: float
     feedback_count: int
-    memory_layer_count: int
     effective_tool_count: int
     assignment_metadata: Dict[str, BareMetadata]
     agent_pool_count: int
+    skill_count: int
     created_by: Optional[Profile] = None
     model: Optional[ResourceMetadata] = None
 
@@ -684,10 +773,10 @@ class AgentVariationInfo:
             model=None if data.get("model") is None else ResourceMetadata._from_json(data.get("model")),
             score=_req(data, "AgentVariationInfo", "score"),
             feedback_count=_req(data, "AgentVariationInfo", "feedbackCount"),
-            memory_layer_count=_req(data, "AgentVariationInfo", "memoryLayerCount"),
             effective_tool_count=_req(data, "AgentVariationInfo", "effectiveToolCount"),
             assignment_metadata=None if _req(data, "AgentVariationInfo", "assignmentMetadata") is None else {k: BareMetadata._from_json(v) for k, v in (_req(data, "AgentVariationInfo", "assignmentMetadata")).items()},
             agent_pool_count=_req(data, "AgentVariationInfo", "agentPoolCount"),
+            skill_count=_req(data, "AgentVariationInfo", "skillCount"),
         )
 
 AgentVariationSpecSubAgentEvents = Literal["SUB_AGENT_EVENTS_UNSPECIFIED", "SUB_AGENT_EVENTS_NONE", "SUB_AGENT_EVENTS_INTERACTIVE", "SUB_AGENT_EVENTS_ALL"]
@@ -705,8 +794,8 @@ class AgentVariationSpec:
     compaction_config: Optional[AgentVariationSpec_CompactionConfig] = None
     first_user_message_template: Optional[str] = None
     assignments: Optional[List[VariationAssignment]] = None
-    memory_layer_assignments: Optional[List[VariationMemoryLayerAssignment]] = None
     sub_agent_events: Optional[AgentVariationSpecSubAgentEvents] = None
+    skill_assignments: Optional[List[VariationSkillAssignment]] = None
 
     @staticmethod
     def _from_json(data: Any) -> "AgentVariationSpec":
@@ -719,8 +808,8 @@ class AgentVariationSpec:
             compaction_config=None if data.get("compactionConfig") is None else AgentVariationSpec_CompactionConfig._from_json(data.get("compactionConfig")),
             first_user_message_template=data.get("firstUserMessageTemplate"),
             assignments=None if data.get("assignments") is None else [_decode_VariationAssignment(item) for item in (data.get("assignments"))],
-            memory_layer_assignments=None if data.get("memoryLayerAssignments") is None else [VariationMemoryLayerAssignment._from_json(item) for item in (data.get("memoryLayerAssignments"))],
             sub_agent_events=data.get("subAgentEvents"),
+            skill_assignments=None if data.get("skillAssignments") is None else [VariationSkillAssignment._from_json(item) for item in (data.get("skillAssignments"))],
         )
 
 
@@ -1281,25 +1370,25 @@ class ContextLengths:
     """ContextLengths is the measured character length of each distinct component  of an iteration's assembled context window. Values are raw character  lengths of the component as assembled into the request — token estimates  are derived by the client against input_tokens (component share =  component length / sum of all lengths).   New components are added as new fields — wire-compatible; absent  components read as 0."""
 
     system_prompt: int
-    skills_memory: int
     episodic_memory: int
     available_tools: int
     tool_definitions: int
     user_messages: int
     assistant_messages: int
     tool_results: int
+    skill_catalog: Optional[int] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ContextLengths":
         return ContextLengths(
             system_prompt=_req(data, "ContextLengths", "systemPrompt"),
-            skills_memory=_req(data, "ContextLengths", "skillsMemory"),
             episodic_memory=_req(data, "ContextLengths", "episodicMemory"),
             available_tools=_req(data, "ContextLengths", "availableTools"),
             tool_definitions=_req(data, "ContextLengths", "toolDefinitions"),
             user_messages=_req(data, "ContextLengths", "userMessages"),
             assistant_messages=_req(data, "ContextLengths", "assistantMessages"),
             tool_results=_req(data, "ContextLengths", "toolResults"),
+            skill_catalog=data.get("skillCatalog"),
         )
 
 
@@ -1453,6 +1542,27 @@ class CreateAgentScheduleRequest:
 
 
 @dataclass
+class CreateAgentSkillRequest:
+    """Create agent skill request."""
+
+    metadata: CreateResourceMetadata
+    spec: AgentSkillSpec
+    content: str
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "CreateAgentSkillRequest":
+        return CreateAgentSkillRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            metadata=None if _req(data, "CreateAgentSkillRequest", "metadata") is None else CreateResourceMetadata._from_json(_req(data, "CreateAgentSkillRequest", "metadata")),
+            spec=None if _req(data, "CreateAgentSkillRequest", "spec") is None else AgentSkillSpec._from_json(_req(data, "CreateAgentSkillRequest", "spec")),
+            content=_req(data, "CreateAgentSkillRequest", "content"),
+        )
+
+
+@dataclass
 class CreateAgentVariationRequest:
     """Create agent variation request"""
 
@@ -1469,6 +1579,8 @@ class CreateAgentVariationRequest:
             metadata=None if _req(data, "CreateAgentVariationRequest", "metadata") is None else CreateResourceMetadata._from_json(_req(data, "CreateAgentVariationRequest", "metadata")),
             spec=None if _req(data, "CreateAgentVariationRequest", "spec") is None else AgentVariationSpec._from_json(_req(data, "CreateAgentVariationRequest", "spec")),
         )
+
+CreateAndStreamObjectiveRequestSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
 
 
 @dataclass
@@ -1490,6 +1602,7 @@ class CreateAndStreamObjectiveRequest:
     pinned_parameters: Optional[Dict[str, str]] = None
     client_tools: Optional[ClientTools] = None
     system_prompt: Optional[str] = None
+    sub_agent_inheritance: Optional[CreateAndStreamObjectiveRequestSubAgentInheritance] = None
     include_deltas: Optional[bool] = None
 
     @staticmethod
@@ -1510,6 +1623,7 @@ class CreateAndStreamObjectiveRequest:
             pinned_parameters=data.get("pinnedParameters"),
             client_tools=None if data.get("clientTools") is None else ClientTools._from_json(data.get("clientTools")),
             system_prompt=data.get("systemPrompt"),
+            sub_agent_inheritance=data.get("subAgentInheritance"),
             include_deltas=data.get("includeDeltas"),
         )
 
@@ -1617,6 +1731,8 @@ class CreateObjectiveFeedbackRequest:
             data=None if _req(data, "CreateObjectiveFeedbackRequest", "data") is None else ObjectiveFeedbackData._from_json(_req(data, "CreateObjectiveFeedbackRequest", "data")),
         )
 
+CreateObjectiveRequestSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
+
 
 @dataclass
 class CreateObjectiveRequest:
@@ -1635,6 +1751,7 @@ class CreateObjectiveRequest:
     pinned_parameters: Optional[Dict[str, str]] = None
     client_tools: Optional[ClientTools] = None
     system_prompt: Optional[str] = None
+    sub_agent_inheritance: Optional[CreateObjectiveRequestSubAgentInheritance] = None
 
     @staticmethod
     def _from_json(data: Any) -> "CreateObjectiveRequest":
@@ -1654,19 +1771,24 @@ class CreateObjectiveRequest:
             pinned_parameters=data.get("pinnedParameters"),
             client_tools=None if data.get("clientTools") is None else ClientTools._from_json(data.get("clientTools")),
             system_prompt=data.get("systemPrompt"),
+            sub_agent_inheritance=data.get("subAgentInheritance"),
         )
+
+CreateObjectiveRequestSecretSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
 
 
 @dataclass
 class CreateObjectiveRequest_Secret:
     name: Optional[str] = None
     value: Optional[str] = None
+    sub_agent_inheritance: Optional[CreateObjectiveRequestSecretSubAgentInheritance] = None
 
     @staticmethod
     def _from_json(data: Any) -> "CreateObjectiveRequest_Secret":
         return CreateObjectiveRequest_Secret(
             name=data.get("name"),
             value=data.get("value"),
+            sub_agent_inheritance=data.get("subAgentInheritance"),
         )
 
 
@@ -1839,6 +1961,8 @@ class CreateWidgetSessionRequest:
             secrets=None if data.get("secrets") is None else [CreateWidgetSessionRequest_Secret._from_json(item) for item in (data.get("secrets"))],
         )
 
+CreateWidgetSessionRequestSecretSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
+
 
 @dataclass
 class CreateWidgetSessionRequest_Secret:
@@ -1846,12 +1970,14 @@ class CreateWidgetSessionRequest_Secret:
 
     name: Optional[str] = None
     value: Optional[str] = None
+    sub_agent_inheritance: Optional[CreateWidgetSessionRequestSecretSubAgentInheritance] = None
 
     @staticmethod
     def _from_json(data: Any) -> "CreateWidgetSessionRequest_Secret":
         return CreateWidgetSessionRequest_Secret(
             name=data.get("name"),
             value=data.get("value"),
+            sub_agent_inheritance=data.get("subAgentInheritance"),
         )
 
 
@@ -2173,6 +2299,21 @@ class ListAgentSchedulesResponse:
 
 
 @dataclass
+class ListAgentSkillsResponse:
+    """List agent skills response."""
+
+    items: List[AgentSkill]
+    pagination: Optional[Page] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ListAgentSkillsResponse":
+        return ListAgentSkillsResponse(
+            items=None if _req(data, "ListAgentSkillsResponse", "items") is None else [AgentSkill._from_json(item) for item in (_req(data, "ListAgentSkillsResponse", "items"))],
+            pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
+        )
+
+
+@dataclass
 class ListAgentVariationsResponse:
     """List agent variations response"""
 
@@ -2326,6 +2467,19 @@ class ListObjectiveQueuedActionsResponse:
 
 
 @dataclass
+class ListObjectiveSkillsResponse:
+    items: List[ObjectiveSkill]
+    pagination: Optional[Page] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ListObjectiveSkillsResponse":
+        return ListObjectiveSkillsResponse(
+            items=None if _req(data, "ListObjectiveSkillsResponse", "items") is None else [ObjectiveSkill._from_json(item) for item in (_req(data, "ListObjectiveSkillsResponse", "items"))],
+            pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
+        )
+
+
+@dataclass
 class ListObjectiveToolCallsResponse:
     items: List[ObjectiveToolCall]
     pagination: Optional[Page] = None
@@ -2444,6 +2598,21 @@ class ListToolSetSecretsResponse:
     def _from_json(data: Any) -> "ListToolSetSecretsResponse":
         return ListToolSetSecretsResponse(
             items=None if _req(data, "ListToolSetSecretsResponse", "items") is None else [ToolSetSecret._from_json(item) for item in (_req(data, "ListToolSetSecretsResponse", "items"))],
+            pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
+        )
+
+
+@dataclass
+class ListToolSetSkillsResponse:
+    """List tool set skills response."""
+
+    items: List[ToolSetSkill]
+    pagination: Optional[Page] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ListToolSetSkillsResponse":
+        return ListToolSetSkillsResponse(
+            items=None if _req(data, "ListToolSetSkillsResponse", "items") is None else [ToolSetSkill._from_json(item) for item in (_req(data, "ListToolSetSkillsResponse", "items"))],
             pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
         )
 
@@ -2690,7 +2859,7 @@ class MemoryEntryUpdateSpec:
 
 @dataclass
 class MemoryLayer:
-    """MemoryLayer is a named container of memory entries that can be composed into  an objective's memory cascade. Layers are workspace-scoped resources. The layer  type controls how its entries participate in the agent loop — see  MemoryLayerType for details.   See 'Memory cascade composition' above for how layers compose at lookup time."""
+    """MemoryLayer is a named container of memory entries that can be composed into  an objective's memory cascade. A layer belongs to an agent and can be narrowed  to a tenant, a subject and an episodic key.   See 'Memory cascade composition' above for how layers compose at lookup time."""
 
     metadata: ResourceMetadata
     spec: MemoryLayerSpec
@@ -2725,13 +2894,9 @@ class MemoryLayerInfo:
             subject=None if data.get("subject") is None else SubjectReference._from_json(data.get("subject")),
         )
 
-MemoryLayerSpecType = Literal["MEMORY_LAYER_TYPE_UNSPECIFIED", "MEMORY_LAYER_TYPE_EPISODIC", "MEMORY_LAYER_TYPE_SKILLS"]
-
 
 @dataclass
 class MemoryLayerSpec:
-    type: MemoryLayerSpecType
-    system_managed: bool
     agent_id: str
     episodic_key: str
     description: Optional[str] = None
@@ -2742,9 +2907,7 @@ class MemoryLayerSpec:
     @staticmethod
     def _from_json(data: Any) -> "MemoryLayerSpec":
         return MemoryLayerSpec(
-            type=_req(data, "MemoryLayerSpec", "type"),
             description=data.get("description"),
-            system_managed=_req(data, "MemoryLayerSpec", "systemManaged"),
             expires_at=None if data.get("expiresAt") is None else parse_datetime(data.get("expiresAt")),
             agent_id=_req(data, "MemoryLayerSpec", "agentId"),
             episodic_key=_req(data, "MemoryLayerSpec", "episodicKey"),
@@ -2937,6 +3100,8 @@ class Notice:
 
 ObjectiveState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
 
+ObjectiveSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
+
 
 @dataclass
 class Objective:
@@ -2958,6 +3123,8 @@ class Objective:
     output: Optional[Dict[str, Any]] = None
     first_user_message_data: Optional[Dict[str, Any]] = None
     episodic_memory: Optional[ObjectiveEpisodicConfig] = None
+    sub_agent_inheritance: Optional[ObjectiveSubAgentInheritance] = None
+    spawning_skill_id: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "Objective":
@@ -2978,6 +3145,8 @@ class Objective:
             episodic_memory=None if data.get("episodicMemory") is None else ObjectiveEpisodicConfig._from_json(data.get("episodicMemory")),
             pinned_parameters=_req(data, "Objective", "pinnedParameters"),
             system_prompt_overridden=_req(data, "Objective", "systemPromptOverridden"),
+            sub_agent_inheritance=data.get("subAgentInheritance"),
+            spawning_skill_id=data.get("spawningSkillId"),
         )
 
 
@@ -3215,7 +3384,7 @@ class ObjectiveEvent:
             iteration_id=data.get("iterationId"),
         )
 
-ObjectiveEventData = Union["ObjectiveEventData_UserMessage", "ObjectiveEventData_ToolApprovalRequested", "ObjectiveEventData_ToolApproved", "ObjectiveEventData_ToolDenied", "ObjectiveEventData_ToolCalled", "ObjectiveEventData_Error", "ObjectiveEventData_AssistantMessage", "ObjectiveEventData_ToolResult", "ObjectiveEventData_ToolError", "ObjectiveEventData_ContextWindowCompacted", "ObjectiveEventData_MemoryRead", "ObjectiveEventData_Cancelled", "ObjectiveEventData_SubAgentSpawned", "ObjectiveEventData_SubAgentUpdated", "ObjectiveEventData_Finalized", "ObjectiveEventData_Notice", "ObjectiveEventData_TimedOut", "ObjectiveEventData_Reasoning", "ObjectiveEventData_StateChanged", "ObjectiveEventData_Heartbeat", "ObjectiveEventData_Interrupted", "ObjectiveEventData_AssistantMessageDelta", "ObjectiveEventData_ReasoningDelta", "ObjectiveEventData_ToolElicitationRequested", "ObjectiveEventData_ToolElicitationResponded", "ObjectiveEventData_ToolTaskStarted", "ObjectiveEventData_ToolTaskFinished"]
+ObjectiveEventData = Union["ObjectiveEventData_UserMessage", "ObjectiveEventData_ToolApprovalRequested", "ObjectiveEventData_ToolApproved", "ObjectiveEventData_ToolDenied", "ObjectiveEventData_ToolCalled", "ObjectiveEventData_Error", "ObjectiveEventData_AssistantMessage", "ObjectiveEventData_ToolResult", "ObjectiveEventData_ToolError", "ObjectiveEventData_ContextWindowCompacted", "ObjectiveEventData_MemoryRead", "ObjectiveEventData_Cancelled", "ObjectiveEventData_SubAgentSpawned", "ObjectiveEventData_SubAgentUpdated", "ObjectiveEventData_Finalized", "ObjectiveEventData_Notice", "ObjectiveEventData_TimedOut", "ObjectiveEventData_Reasoning", "ObjectiveEventData_StateChanged", "ObjectiveEventData_Heartbeat", "ObjectiveEventData_Interrupted", "ObjectiveEventData_AssistantMessageDelta", "ObjectiveEventData_ReasoningDelta", "ObjectiveEventData_ToolElicitationRequested", "ObjectiveEventData_ToolElicitationResponded", "ObjectiveEventData_ToolTaskStarted", "ObjectiveEventData_ToolTaskFinished", "ObjectiveEventData_SkillInvoked"]
 
 
 def _decode_ObjectiveEventData(data: Any) -> Any:
@@ -3278,6 +3447,8 @@ def _decode_ObjectiveEventData(data: Any) -> Any:
         return ObjectiveEventData_ToolTaskStarted._from_json(data)
     if tag == "toolTaskFinished":
         return ObjectiveEventData_ToolTaskFinished._from_json(data)
+    if tag == "skillInvoked":
+        return ObjectiveEventData_SkillInvoked._from_json(data)
     raise ValueError(f"ObjectiveEventData: unknown type {tag!r}")
 
 
@@ -3457,6 +3628,72 @@ def _decode_ObjectiveQueuedActionData(data: Any) -> Any:
     if tag == "subAgentUpdated":
         return ObjectiveQueuedActionData_SubAgentUpdated._from_json(data)
     raise ValueError(f"ObjectiveQueuedActionData: unknown type {tag!r}")
+
+
+@dataclass
+class ObjectiveSkill:
+    """ObjectiveSkill is a skill an objective can use. An objective's skills are  fixed when it is created: later edits to a skill, or to which skills its  variation assigns, do not change them."""
+
+    metadata: BareMetadata
+    snapshot: ObjectiveSkillSnapshot
+    info: ObjectiveSkillInfo
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveSkill":
+        return ObjectiveSkill(
+            metadata=None if _req(data, "ObjectiveSkill", "metadata") is None else BareMetadata._from_json(_req(data, "ObjectiveSkill", "metadata")),
+            snapshot=None if _req(data, "ObjectiveSkill", "snapshot") is None else _decode_ObjectiveSkillSnapshot(_req(data, "ObjectiveSkill", "snapshot")),
+            info=None if _req(data, "ObjectiveSkill", "info") is None else ObjectiveSkillInfo._from_json(_req(data, "ObjectiveSkill", "info")),
+        )
+
+
+@dataclass
+class ObjectiveSkillDetail:
+    """ObjectiveSkillDetail is an ObjectiveSkill with the body the objective uses."""
+
+    metadata: BareMetadata
+    snapshot: ObjectiveSkillSnapshot
+    info: ObjectiveSkillInfo
+    content: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveSkillDetail":
+        return ObjectiveSkillDetail(
+            metadata=None if _req(data, "ObjectiveSkillDetail", "metadata") is None else BareMetadata._from_json(_req(data, "ObjectiveSkillDetail", "metadata")),
+            snapshot=None if _req(data, "ObjectiveSkillDetail", "snapshot") is None else _decode_ObjectiveSkillSnapshot(_req(data, "ObjectiveSkillDetail", "snapshot")),
+            info=None if _req(data, "ObjectiveSkillDetail", "info") is None else ObjectiveSkillInfo._from_json(_req(data, "ObjectiveSkillDetail", "info")),
+            content=_req(data, "ObjectiveSkillDetail", "content"),
+        )
+
+
+@dataclass
+class ObjectiveSkillInfo:
+    """ObjectiveSkillInfo is the state of a skill in a running objective."""
+
+    loaded_at: Optional[datetime] = None
+    sub_objective_ids: Optional[List[str]] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveSkillInfo":
+        return ObjectiveSkillInfo(
+            loaded_at=None if data.get("loadedAt") is None else parse_datetime(data.get("loadedAt")),
+            sub_objective_ids=data.get("subObjectiveIds"),
+        )
+
+ObjectiveSkillSnapshot = Union["ObjectiveSkillSnapshot_AgentSkill", "ObjectiveSkillSnapshot_ToolSetSkill"]
+
+
+def _decode_ObjectiveSkillSnapshot(data: Any) -> Any:
+    if data is None:
+        return None
+    tag = data.get("type")
+    if not tag:
+        return None
+    if tag == "agentSkill":
+        return ObjectiveSkillSnapshot_AgentSkill._from_json(data)
+    if tag == "toolSetSkill":
+        return ObjectiveSkillSnapshot_ToolSetSkill._from_json(data)
+    raise ValueError(f"ObjectiveSkillSnapshot: unknown type {tag!r}")
 
 ObjectiveStateChangedFromState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
 
@@ -3703,15 +3940,19 @@ class ObjectiveToolCallWithResult:
             resolved_secrets=None if _req(data, "ObjectiveToolCallWithResult", "resolvedSecrets") is None else [ResolvedSecret._from_json(item) for item in (_req(data, "ObjectiveToolCallWithResult", "resolvedSecrets"))],
         )
 
+ObjectiveSecretSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
+
 
 @dataclass
 class Objective_Secret:
     name: str
+    sub_agent_inheritance: Optional[ObjectiveSecretSubAgentInheritance] = None
 
     @staticmethod
     def _from_json(data: Any) -> "Objective_Secret":
         return Objective_Secret(
             name=_req(data, "Objective_Secret", "name"),
+            sub_agent_inheritance=data.get("subAgentInheritance"),
         )
 
 
@@ -3726,6 +3967,23 @@ class OmitToolRequest:
     @staticmethod
     def _from_json(data: Any) -> "OmitToolRequest":
         return OmitToolRequest(
+            workspace_id=data.get("workspaceId"),
+            tool_set_id=data.get("toolSetId"),
+            id=data.get("id"),
+        )
+
+
+@dataclass
+class OmitToolSetSkillRequest:
+    """Omit tool set skill request."""
+
+    workspace_id: Optional[str] = None
+    tool_set_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "OmitToolSetSkillRequest":
+        return OmitToolSetSkillRequest(
             workspace_id=data.get("workspaceId"),
             tool_set_id=data.get("toolSetId"),
             id=data.get("id"),
@@ -3970,21 +4228,21 @@ def _decode_RemoveAgentVariationAssignmentRequest(data: Any) -> Any:
 
 
 @dataclass
-class RemoveAgentVariationMemoryLayerRequest:
-    """Remove by memory layer ID. An unassigned layer returns NotFound.  The parent variation must still exist and be accessible."""
+class RemoveAgentVariationSkillRequest:
+    """Remove by skill ID. An unassigned skill returns NotFound.  The parent variation must still exist and be accessible."""
 
-    memory_layer_id: str
+    skill_id: str
     workspace_id: Optional[str] = None
     agent_id: Optional[str] = None
     variation_id: Optional[str] = None
 
     @staticmethod
-    def _from_json(data: Any) -> "RemoveAgentVariationMemoryLayerRequest":
-        return RemoveAgentVariationMemoryLayerRequest(
+    def _from_json(data: Any) -> "RemoveAgentVariationSkillRequest":
+        return RemoveAgentVariationSkillRequest(
             workspace_id=data.get("workspaceId"),
             agent_id=data.get("agentId"),
             variation_id=data.get("variationId"),
-            memory_layer_id=_req(data, "RemoveAgentVariationMemoryLayerRequest", "memoryLayerId"),
+            skill_id=_req(data, "RemoveAgentVariationSkillRequest", "skillId"),
         )
 
 
@@ -4081,6 +4339,23 @@ class RestoreToolRequest:
     @staticmethod
     def _from_json(data: Any) -> "RestoreToolRequest":
         return RestoreToolRequest(
+            workspace_id=data.get("workspaceId"),
+            tool_set_id=data.get("toolSetId"),
+            id=data.get("id"),
+        )
+
+
+@dataclass
+class RestoreToolSetSkillRequest:
+    """Restore tool set skill request."""
+
+    workspace_id: Optional[str] = None
+    tool_set_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RestoreToolSetSkillRequest":
+        return RestoreToolSetSkillRequest(
             workspace_id=data.get("workspaceId"),
             tool_set_id=data.get("toolSetId"),
             id=data.get("id"),
@@ -4313,6 +4588,61 @@ class SetToolCallContentRequest_TextBlock:
 
 
 @dataclass
+class SkillFrontmatter:
+    """SkillFrontmatter holds the optional fields of the Agent Skills format, so  a skill written elsewhere keeps them."""
+
+    license: Optional[str] = None
+    compatibility: Optional[str] = None
+    metadata: Optional[Dict[str, str]] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "SkillFrontmatter":
+        return SkillFrontmatter(
+            license=data.get("license"),
+            compatibility=data.get("compatibility"),
+            metadata=data.get("metadata"),
+        )
+
+SkillInvokedExecution = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
+
+
+@dataclass
+class SkillInvoked:
+    """SkillInvoked reports that the model called the skill tool for one of the  objective's skills. The skill's body is not in the event: it reaches the  model as the result of the same tool call."""
+
+    objective_skill: BareMetadata
+    execution: SkillInvokedExecution
+    tool_call_id: str
+    sub_objective_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "SkillInvoked":
+        return SkillInvoked(
+            objective_skill=None if _req(data, "SkillInvoked", "objectiveSkill") is None else BareMetadata._from_json(_req(data, "SkillInvoked", "objectiveSkill")),
+            execution=_req(data, "SkillInvoked", "execution"),
+            tool_call_id=_req(data, "SkillInvoked", "toolCallId"),
+            sub_objective_id=data.get("subObjectiveId"),
+        )
+
+
+@dataclass
+class SkillResource:
+    """SkillResource is one file of a skill on its server."""
+
+    uri: str
+    digest: str
+    size_bytes: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "SkillResource":
+        return SkillResource(
+            uri=_req(data, "SkillResource", "uri"),
+            digest=_req(data, "SkillResource", "digest"),
+            size_bytes=data.get("sizeBytes"),
+        )
+
+
+@dataclass
 class Source_Rule:
     """A rule on the tool's tool set."""
 
@@ -4370,6 +4700,7 @@ class SubAgentSpawned:
     agent: ResourceMetadata
     objective: OperationMetadata
     task: str
+    objective_skill: Optional[BareMetadata] = None
 
     @staticmethod
     def _from_json(data: Any) -> "SubAgentSpawned":
@@ -4377,6 +4708,7 @@ class SubAgentSpawned:
             agent=None if _req(data, "SubAgentSpawned", "agent") is None else ResourceMetadata._from_json(_req(data, "SubAgentSpawned", "agent")),
             objective=None if _req(data, "SubAgentSpawned", "objective") is None else OperationMetadata._from_json(_req(data, "SubAgentSpawned", "objective")),
             task=_req(data, "SubAgentSpawned", "task"),
+            objective_skill=None if data.get("objectiveSkill") is None else BareMetadata._from_json(data.get("objectiveSkill")),
         )
 
 SubAgentUpdatedStatus = Literal["STATUS_UNSPECIFIED", "STATUS_PENDING", "STATUS_RUNNING", "STATUS_COMPLETED", "STATUS_FAILED", "STATUS_CANCELLED", "STATUS_WAITING", "STATUS_TIMED_OUT"]
@@ -4388,6 +4720,8 @@ class SubAgentUpdated:
     agent: Optional[BareMetadata] = None
     objective: Optional[BareMetadata] = None
     message: Optional[str] = None
+    reply: Optional[str] = None
+    reply_truncated: Optional[bool] = None
 
     @staticmethod
     def _from_json(data: Any) -> "SubAgentUpdated":
@@ -4396,6 +4730,8 @@ class SubAgentUpdated:
             objective=None if data.get("objective") is None else BareMetadata._from_json(data.get("objective")),
             status=_req(data, "SubAgentUpdated", "status"),
             message=data.get("message"),
+            reply=data.get("reply"),
+            reply_truncated=data.get("replyTruncated"),
         )
 
 
@@ -4508,12 +4844,14 @@ class SyncCompleted:
 
     tools_synced: int
     message: str
+    skills_synced: Optional[int] = None
 
     @staticmethod
     def _from_json(data: Any) -> "SyncCompleted":
         return SyncCompleted(
             tools_synced=_req(data, "SyncCompleted", "toolsSynced"),
             message=_req(data, "SyncCompleted", "message"),
+            skills_synced=data.get("skillsSynced"),
         )
 
 
@@ -5281,6 +5619,7 @@ class ToolSetAdapter_MCP:
     just_in_time: Optional[ToolSetAdapter_JustInTime] = None
     elicitation_timeout: Optional[str] = None
     task_timeout: Optional[str] = None
+    skills_enabled: Optional[bool] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ToolSetAdapter_MCP":
@@ -5293,6 +5632,7 @@ class ToolSetAdapter_MCP:
             just_in_time=None if data.get("justInTime") is None else ToolSetAdapter_JustInTime._from_json(data.get("justInTime")),
             elicitation_timeout=data.get("elicitationTimeout"),
             task_timeout=data.get("taskTimeout"),
+            skills_enabled=data.get("skillsEnabled"),
         )
 
 ToolSetAdapter_OpenAPI = Union["ToolSetAdapter_OpenAPI_Url", "ToolSetAdapter_OpenAPI_UploadId"]
@@ -5463,6 +5803,84 @@ class ToolSetSecretSpec:
     def _from_json(data: Any) -> "ToolSetSecretSpec":
         return ToolSetSecretSpec(
             value=data.get("value"),
+        )
+
+ToolSetSkillState = Literal["STATE_UNSPECIFIED", "STATE_AVAILABLE", "STATE_OMITTED", "STATE_ARCHIVED"]
+
+
+@dataclass
+class ToolSetSkill:
+    """ToolSetSkill is a skill an MCP tool set's server offers, as the server  described it at the last sync. Cadenya holds the description and the list  of the skill's files, not the body: an objective fetches the body from the  server the first time its model uses the skill."""
+
+    metadata: ResourceMetadata
+    spec: ToolSetSkillSpec
+    info: ToolSetSkillInfo
+    state: ToolSetSkillState
+
+    @staticmethod
+    def _from_json(data: Any) -> "ToolSetSkill":
+        return ToolSetSkill(
+            metadata=None if _req(data, "ToolSetSkill", "metadata") is None else ResourceMetadata._from_json(_req(data, "ToolSetSkill", "metadata")),
+            spec=None if _req(data, "ToolSetSkill", "spec") is None else ToolSetSkillSpec._from_json(_req(data, "ToolSetSkill", "spec")),
+            info=None if _req(data, "ToolSetSkill", "info") is None else ToolSetSkillInfo._from_json(_req(data, "ToolSetSkill", "info")),
+            state=_req(data, "ToolSetSkill", "state"),
+        )
+
+
+@dataclass
+class ToolSetSkillInfo:
+    """ToolSetSkillInfo is read-only data about a tool set's skill."""
+
+    tool_set: ResourceMetadata
+    signature: str
+    content_digest: str
+    size_bytes: str
+    created_at: Optional[datetime] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ToolSetSkillInfo":
+        return ToolSetSkillInfo(
+            tool_set=None if _req(data, "ToolSetSkillInfo", "toolSet") is None else ResourceMetadata._from_json(_req(data, "ToolSetSkillInfo", "toolSet")),
+            signature=_req(data, "ToolSetSkillInfo", "signature"),
+            content_digest=_req(data, "ToolSetSkillInfo", "contentDigest"),
+            size_bytes=_req(data, "ToolSetSkillInfo", "sizeBytes"),
+            created_at=None if data.get("createdAt") is None else parse_datetime(data.get("createdAt")),
+        )
+
+
+@dataclass
+class ToolSetSkillSource:
+    """ToolSetSkillSource names the tool set whose server an objective skill comes  from. The skill's body is the server's: treat it as you would a result of  one of the tool set's tools."""
+
+    tool_set: BareMetadata
+    tool_set_skill: BareMetadata
+    uri: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "ToolSetSkillSource":
+        return ToolSetSkillSource(
+            tool_set=None if _req(data, "ToolSetSkillSource", "toolSet") is None else BareMetadata._from_json(_req(data, "ToolSetSkillSource", "toolSet")),
+            tool_set_skill=None if _req(data, "ToolSetSkillSource", "toolSetSkill") is None else BareMetadata._from_json(_req(data, "ToolSetSkillSource", "toolSetSkill")),
+            uri=_req(data, "ToolSetSkillSource", "uri"),
+        )
+
+
+@dataclass
+class ToolSetSkillSpec:
+    """ToolSetSkillSpec is what the server said about the skill. It cannot be  edited: it changes when the server's skill does and the tool set syncs."""
+
+    uri: str
+    description: str
+    resources: List[SkillResource]
+    frontmatter: Optional[Dict[str, Any]] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ToolSetSkillSpec":
+        return ToolSetSkillSpec(
+            uri=_req(data, "ToolSetSkillSpec", "uri"),
+            description=_req(data, "ToolSetSkillSpec", "description"),
+            frontmatter=data.get("frontmatter"),
+            resources=None if _req(data, "ToolSetSkillSpec", "resources") is None else [SkillResource._from_json(item) for item in (_req(data, "ToolSetSkillSpec", "resources"))],
         )
 
 
@@ -5841,23 +6259,27 @@ class UpdateAgentScheduleRequest:
 
 
 @dataclass
-class UpdateAgentVariationMemoryLayerRequest:
-    """Update an existing memory layer assignment. Only `position` is mutable.  A new position that collides with another assignment on the same variation  is rejected with InvalidArgument. An unassigned layer returns NotFound."""
+class UpdateAgentSkillRequest:
+    """Update agent skill request."""
 
-    memory_layer_id: str
-    position: int
     workspace_id: Optional[str] = None
     agent_id: Optional[str] = None
-    variation_id: Optional[str] = None
+    id: Optional[str] = None
+    metadata: Optional[UpdateResourceMetadata] = None
+    spec: Optional[AgentSkillSpec] = None
+    content: Optional[str] = None
+    update_mask: Optional[str] = None
 
     @staticmethod
-    def _from_json(data: Any) -> "UpdateAgentVariationMemoryLayerRequest":
-        return UpdateAgentVariationMemoryLayerRequest(
+    def _from_json(data: Any) -> "UpdateAgentSkillRequest":
+        return UpdateAgentSkillRequest(
             workspace_id=data.get("workspaceId"),
             agent_id=data.get("agentId"),
-            variation_id=data.get("variationId"),
-            memory_layer_id=_req(data, "UpdateAgentVariationMemoryLayerRequest", "memoryLayerId"),
-            position=_req(data, "UpdateAgentVariationMemoryLayerRequest", "position"),
+            id=data.get("id"),
+            metadata=None if data.get("metadata") is None else UpdateResourceMetadata._from_json(data.get("metadata")),
+            spec=None if data.get("spec") is None else AgentSkillSpec._from_json(data.get("spec")),
+            content=data.get("content"),
+            update_mask=data.get("updateMask"),
         )
 
 
@@ -5881,6 +6303,29 @@ class UpdateAgentVariationRequest:
             metadata=None if data.get("metadata") is None else UpdateResourceMetadata._from_json(data.get("metadata")),
             spec=None if data.get("spec") is None else AgentVariationSpec._from_json(data.get("spec")),
             update_mask=data.get("updateMask"),
+        )
+
+UpdateAgentVariationSkillRequestExecution = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
+
+
+@dataclass
+class UpdateAgentVariationSkillRequest:
+    """Update an existing skill assignment. Only `execution` is mutable. An  unassigned skill returns NotFound."""
+
+    skill_id: str
+    execution: UpdateAgentVariationSkillRequestExecution
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+    variation_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "UpdateAgentVariationSkillRequest":
+        return UpdateAgentVariationSkillRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            variation_id=data.get("variationId"),
+            skill_id=_req(data, "UpdateAgentVariationSkillRequest", "skillId"),
+            execution=_req(data, "UpdateAgentVariationSkillRequest", "execution"),
         )
 
 
@@ -6191,19 +6636,21 @@ def _decode_VariationAssignment(data: Any) -> Any:
         return VariationAssignment_AgentPoolId._from_json(data)
     raise ValueError(f"VariationAssignment: unknown type {tag!r}")
 
+VariationSkillAssignmentExecution = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
+
 
 @dataclass
-class VariationMemoryLayerAssignment:
-    """A whole memory layer in a variation's baseline memory cascade. Identified  by the memory layer ID; no assignment junction ID is exposed. Entry pinning  remains an objective-level capability."""
+class VariationSkillAssignment:
+    """A skill of the variation's agent that this variation activates, and how it  runs there. Identified by the skill ID; no assignment junction ID is  exposed."""
 
-    memory_layer_id: str
-    position: int
+    skill_id: str
+    execution: VariationSkillAssignmentExecution
 
     @staticmethod
-    def _from_json(data: Any) -> "VariationMemoryLayerAssignment":
-        return VariationMemoryLayerAssignment(
-            memory_layer_id=_req(data, "VariationMemoryLayerAssignment", "memoryLayerId"),
-            position=_req(data, "VariationMemoryLayerAssignment", "position"),
+    def _from_json(data: Any) -> "VariationSkillAssignment":
+        return VariationSkillAssignment(
+            skill_id=_req(data, "VariationSkillAssignment", "skillId"),
+            execution=_req(data, "VariationSkillAssignment", "execution"),
         )
 
 
@@ -6264,7 +6711,7 @@ class WebhookDelivery:
 
 WebhookDeliveryDataStatus = Literal["WEBHOOK_DELIVERY_STATUS_UNSPECIFIED", "WEBHOOK_DELIVERY_STATUS_PENDING", "WEBHOOK_DELIVERY_STATUS_COMPLETED", "WEBHOOK_DELIVERY_STATUS_FAILED", "WEBHOOK_DELIVERY_STATUS_DISABLED"]
 
-WebhookDeliveryDataEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"]
+WebhookDeliveryDataEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED", "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"]
 
 
 @dataclass
@@ -6429,6 +6876,8 @@ class WidgetSessionInfo:
             last_active_at=None if data.get("lastActiveAt") is None else parse_datetime(data.get("lastActiveAt")),
         )
 
+WidgetSessionSpecSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
+
 
 @dataclass
 class WidgetSessionSpec:
@@ -6441,6 +6890,7 @@ class WidgetSessionSpec:
     expires_at: Optional[datetime] = None
     token_expires_at: Optional[datetime] = None
     pinned_parameters: Optional[Dict[str, str]] = None
+    sub_agent_inheritance: Optional[WidgetSessionSpecSubAgentInheritance] = None
 
     @staticmethod
     def _from_json(data: Any) -> "WidgetSessionSpec":
@@ -6452,7 +6902,10 @@ class WidgetSessionSpec:
             token=_req(data, "WidgetSessionSpec", "token"),
             token_expires_at=None if data.get("tokenExpiresAt") is None else parse_datetime(data.get("tokenExpiresAt")),
             pinned_parameters=data.get("pinnedParameters"),
+            sub_agent_inheritance=data.get("subAgentInheritance"),
         )
+
+WidgetSessionSecretSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
 
 
 @dataclass
@@ -6460,11 +6913,13 @@ class WidgetSession_Secret:
     """Secret is the name-only echo of a secret attached to the session. Values  are never returned."""
 
     name: str
+    sub_agent_inheritance: Optional[WidgetSessionSecretSubAgentInheritance] = None
 
     @staticmethod
     def _from_json(data: Any) -> "WidgetSession_Secret":
         return WidgetSession_Secret(
             name=_req(data, "WidgetSession_Secret", "name"),
+            sub_agent_inheritance=data.get("subAgentInheritance"),
         )
 
 
@@ -7464,6 +7919,19 @@ class ObjectiveEventData_ToolTaskFinished:
 
 
 @dataclass
+class ObjectiveEventData_SkillInvoked:
+    type: Literal["skillInvoked"]
+    skill_invoked: SkillInvoked
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveEventData_SkillInvoked":
+        return ObjectiveEventData_SkillInvoked(
+            type=_req(data, "ObjectiveEventData_SkillInvoked", "type"),
+            skill_invoked=None if _req(data, "ObjectiveEventData_SkillInvoked", "skillInvoked") is None else SkillInvoked._from_json(_req(data, "ObjectiveEventData_SkillInvoked", "skillInvoked")),
+        )
+
+
+@dataclass
 class CallableTool_Tool:
     type: Literal["tool"]
     tool: ResourceMetadata
@@ -7658,6 +8126,56 @@ class SetToolCallContentRequest_ContentBlock_Audio:
         return SetToolCallContentRequest_ContentBlock_Audio(
             type=_req(data, "SetToolCallContentRequest_ContentBlock_Audio", "type"),
             audio=None if _req(data, "SetToolCallContentRequest_ContentBlock_Audio", "audio") is None else SetToolCallContentRequest_AudioBlock._from_json(_req(data, "SetToolCallContentRequest_ContentBlock_Audio", "audio")),
+        )
+
+ObjectiveSkillSnapshotAgentSkillExecution = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
+
+
+@dataclass
+class ObjectiveSkillSnapshot_AgentSkill:
+    type: Literal["agentSkill"]
+    agent_skill: AgentSkillSource
+    key: str
+    description: str
+    execution: ObjectiveSkillSnapshotAgentSkillExecution
+    content_digest: str
+    size_bytes: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveSkillSnapshot_AgentSkill":
+        return ObjectiveSkillSnapshot_AgentSkill(
+            type=_req(data, "ObjectiveSkillSnapshot_AgentSkill", "type"),
+            agent_skill=None if _req(data, "ObjectiveSkillSnapshot_AgentSkill", "agentSkill") is None else AgentSkillSource._from_json(_req(data, "ObjectiveSkillSnapshot_AgentSkill", "agentSkill")),
+            key=_req(data, "ObjectiveSkillSnapshot_AgentSkill", "key"),
+            description=_req(data, "ObjectiveSkillSnapshot_AgentSkill", "description"),
+            execution=_req(data, "ObjectiveSkillSnapshot_AgentSkill", "execution"),
+            content_digest=_req(data, "ObjectiveSkillSnapshot_AgentSkill", "contentDigest"),
+            size_bytes=_req(data, "ObjectiveSkillSnapshot_AgentSkill", "sizeBytes"),
+        )
+
+ObjectiveSkillSnapshotToolSetSkillExecution = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
+
+
+@dataclass
+class ObjectiveSkillSnapshot_ToolSetSkill:
+    type: Literal["toolSetSkill"]
+    tool_set_skill: ToolSetSkillSource
+    key: str
+    description: str
+    execution: ObjectiveSkillSnapshotToolSetSkillExecution
+    content_digest: str
+    size_bytes: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveSkillSnapshot_ToolSetSkill":
+        return ObjectiveSkillSnapshot_ToolSetSkill(
+            type=_req(data, "ObjectiveSkillSnapshot_ToolSetSkill", "type"),
+            tool_set_skill=None if _req(data, "ObjectiveSkillSnapshot_ToolSetSkill", "toolSetSkill") is None else ToolSetSkillSource._from_json(_req(data, "ObjectiveSkillSnapshot_ToolSetSkill", "toolSetSkill")),
+            key=_req(data, "ObjectiveSkillSnapshot_ToolSetSkill", "key"),
+            description=_req(data, "ObjectiveSkillSnapshot_ToolSetSkill", "description"),
+            execution=_req(data, "ObjectiveSkillSnapshot_ToolSetSkill", "execution"),
+            content_digest=_req(data, "ObjectiveSkillSnapshot_ToolSetSkill", "contentDigest"),
+            size_bytes=_req(data, "ObjectiveSkillSnapshot_ToolSetSkill", "sizeBytes"),
         )
 
 
@@ -8088,13 +8606,17 @@ AgentServiceListAgentsVariationSelectionMode = Literal["VARIATION_SELECTION_MODE
 
 AgentServiceListAgentFeedbackSentiment = Literal["FEEDBACK_SENTIMENT_UNSPECIFIED", "FEEDBACK_SENTIMENT_POSITIVE", "FEEDBACK_SENTIMENT_NEGATIVE"]
 
-AgentServiceListAgentWebhookDeliveriesEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED"]
+AddAgentVariationSkillRequestExecution2 = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
 
-MemoryServiceListMemoryLayersType = Literal["MEMORY_LAYER_TYPE_UNSPECIFIED", "MEMORY_LAYER_TYPE_EPISODIC", "MEMORY_LAYER_TYPE_SKILLS"]
+UpdateAgentVariationSkillRequestExecution2 = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
+
+AgentServiceListAgentWebhookDeliveriesEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED", "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"]
 
 ModelServiceListModelsState = Literal["STATE_UNSPECIFIED", "STATE_ENABLED", "STATE_DISABLED"]
 
 ObjectiveServiceListObjectivesState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
+
+CreateObjectiveRequestSubAgentInheritance2 = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
 
 ObjectiveServiceListObjectiveElicitationsState = Literal["OBJECTIVE_ELICITATION_STATE_UNSPECIFIED", "OBJECTIVE_ELICITATION_STATE_CREATED", "OBJECTIVE_ELICITATION_STATE_PENDING", "OBJECTIVE_ELICITATION_STATE_RESPONDED", "OBJECTIVE_ELICITATION_STATE_EXPIRED", "OBJECTIVE_ELICITATION_STATE_CANCELLED"]
 
@@ -8106,7 +8628,11 @@ ObjectiveServiceListObjectiveToolCallsStatus = Literal["TOOL_CALL_STATUS_UNSPECI
 
 ObjectiveServiceListObjectiveToolCallsExecutionStatus = Literal["TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"]
 
+CreateAndStreamObjectiveRequestSubAgentInheritance2 = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
+
 ToolServiceListToolSetsState = Literal["STATE_UNSPECIFIED", "STATE_ACTIVE", "STATE_ARCHIVED"]
+
+ToolServiceListToolSetSkillsStates = Literal["STATE_UNSPECIFIED", "STATE_AVAILABLE", "STATE_OMITTED", "STATE_ARCHIVED"]
 
 ToolServiceListToolsStates = Literal["STATE_UNSPECIFIED", "STATE_AVAILABLE", "STATE_OMITTED", "STATE_ARCHIVED"]
 
@@ -8164,6 +8690,11 @@ AgentScheduleSpec_ScheduleParam = TypedDict("AgentScheduleSpec_ScheduleParam", {
     "intervals": List["Schedule_IntervalParam"],
     "timezone": str,
 }, total=False)
+AgentSkillSpecParam = TypedDict("AgentSkillSpecParam", {
+    "key": Required[str],
+    "description": Required[str],
+    "frontmatter": "SkillFrontmatterParam",
+}, total=False)
 AgentSpecParam = TypedDict("AgentSpecParam", {
     "description": str,
     "webhook_events_url": str,
@@ -8183,8 +8714,8 @@ AgentVariationSpecParam = TypedDict("AgentVariationSpecParam", {
     "compaction_config": "AgentVariationSpec_CompactionConfigParam",
     "first_user_message_template": str,
     "assignments": List["VariationAssignmentParam"],
-    "memory_layer_assignments": List["VariationMemoryLayerAssignmentParam"],
     "sub_agent_events": "AgentVariationSpecSubAgentEvents",
+    "skill_assignments": List["VariationSkillAssignmentParam"],
 }, total=False)
 AgentVariationSpec_CompactionConfigParam = TypedDict("AgentVariationSpec_CompactionConfigParam", {
     "trigger_threshold": float,
@@ -8290,6 +8821,7 @@ CreateAndStreamObjectiveRequest_MetadataParam = TypedDict("CreateAndStreamObject
 CreateObjectiveRequest_SecretParam = TypedDict("CreateObjectiveRequest_SecretParam", {
     "name": str,
     "value": str,
+    "sub_agent_inheritance": "CreateObjectiveRequestSecretSubAgentInheritance",
 }, total=False)
 CreateOperationMetadataParam = TypedDict("CreateOperationMetadataParam", {
     "labels": Dict[str, str],
@@ -8303,6 +8835,7 @@ CreateResourceMetadataParam = TypedDict("CreateResourceMetadataParam", {
 CreateWidgetSessionRequest_SecretParam = TypedDict("CreateWidgetSessionRequest_SecretParam", {
     "name": str,
     "value": str,
+    "sub_agent_inheritance": "CreateWidgetSessionRequestSecretSubAgentInheritance",
 }, total=False)
 CredentialAPIKeyParam = TypedDict("CredentialAPIKeyParam", {
     "api_key": str,
@@ -8333,8 +8866,9 @@ MemoryEntryUpdateSpecParam = TypedDict("MemoryEntryUpdateSpecParam", {
     "upload_id": str,
 }, total=False)
 MemoryLayerSpecParam = TypedDict("MemoryLayerSpecParam", {
-    "type": Required["MemoryLayerSpecType"],
     "description": str,
+    "agent_id": Required[str],
+    "episodic_key": Required[str],
 }, total=False)
 MemoryReferenceParam = TypedDict("MemoryReferenceParam", {
     "memory_layer_id": Required[str],
@@ -8405,6 +8939,11 @@ SetToolCallContentRequest_ImageBlockParam = TypedDict("SetToolCallContentRequest
 SetToolCallContentRequest_TextBlockParam = TypedDict("SetToolCallContentRequest_TextBlockParam", {
     "text": Required[str],
 }, total=False)
+SkillFrontmatterParam = TypedDict("SkillFrontmatterParam", {
+    "license": str,
+    "compatibility": str,
+    "metadata": Dict[str, str],
+}, total=False)
 SubjectAssertionParam = TypedDict("SubjectAssertionParam", {
     "id": Required[str],
     "name": str,
@@ -8469,6 +9008,7 @@ ToolSetAdapter_MCPParam = TypedDict("ToolSetAdapter_MCPParam", {
     "just_in_time": "ToolSetAdapter_JustInTimeParam",
     "elicitation_timeout": str,
     "task_timeout": str,
+    "skills_enabled": bool,
 }, total=False)
 ToolSetAdapter_OpenAPIParam = Union["ToolSetAdapter_OpenAPI_UrlParam", "ToolSetAdapter_OpenAPI_UploadIdParam"]
 ToolSetAdapter_StringMatcherParam = Union["ToolSetAdapter_StringMatcher_ExactParam", "ToolSetAdapter_StringMatcher_StartsWithParam", "ToolSetAdapter_StringMatcher_EndsWithParam", "ToolSetAdapter_StringMatcher_ContainsParam", "ToolSetAdapter_StringMatcher_RegexParam"]
@@ -8519,9 +9059,9 @@ UploadSpecParam = TypedDict("UploadSpecParam", {
     "size_bytes": Required[str],
 }, total=False)
 VariationAssignmentParam = Union["VariationAssignment_ToolIdParam", "VariationAssignment_ToolSetIdParam", "VariationAssignment_SubAgentIdParam", "VariationAssignment_AgentPoolIdParam"]
-VariationMemoryLayerAssignmentParam = TypedDict("VariationMemoryLayerAssignmentParam", {
-    "memory_layer_id": Required[str],
-    "position": Required[int],
+VariationSkillAssignmentParam = TypedDict("VariationSkillAssignmentParam", {
+    "skill_id": Required[str],
+    "execution": Required["VariationSkillAssignmentExecution"],
 }, total=False)
 VertexConfigParam = TypedDict("VertexConfigParam", {
     "project_id": str,
@@ -8533,6 +9073,7 @@ WidgetSessionSpecParam = TypedDict("WidgetSessionSpecParam", {
     "subject": Required["SubjectAssertionParam"],
     "expires_at": Union[str, datetime],
     "pinned_parameters": Dict[str, str],
+    "sub_agent_inheritance": "WidgetSessionSpecSubAgentInheritance",
 }, total=False)
 WidgetSpecParam = TypedDict("WidgetSpecParam", {
     "agent_id": Required[str],
@@ -8957,6 +9498,15 @@ _FIELDS_AgentScheduleSpec_Schedule: Dict[str, Any] = {
 def _encode_AgentScheduleSpec_Schedule(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentScheduleSpec_Schedule, data)
 
+_FIELDS_AgentSkillSpec: Dict[str, Any] = {
+    "key": ("key", None),
+    "description": ("description", None),
+    "frontmatter": ("frontmatter", (lambda _v: _encode_SkillFrontmatter(_v))),
+}
+
+def _encode_AgentSkillSpec(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentSkillSpec, data)
+
 _FIELDS_AgentSpec: Dict[str, Any] = {
     "description": ("description", None),
     "webhook_events_url": ("webhookEventsUrl", None),
@@ -8992,10 +9542,10 @@ _FIELDS_AgentVariationSpec: Dict[str, Any] = {
     "first_user_message_template": ("firstUserMessageTemplate", None),
     "firstUserMessageTemplate": ("firstUserMessageTemplate", None),
     "assignments": ("assignments", (lambda _v: [((lambda _v: _encode_VariationAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
-    "memory_layer_assignments": ("memoryLayerAssignments", (lambda _v: [((lambda _v: _encode_VariationMemoryLayerAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
-    "memoryLayerAssignments": ("memoryLayerAssignments", (lambda _v: [((lambda _v: _encode_VariationMemoryLayerAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
     "sub_agent_events": ("subAgentEvents", None),
     "subAgentEvents": ("subAgentEvents", None),
+    "skill_assignments": ("skillAssignments", (lambda _v: [((lambda _v: _encode_VariationSkillAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "skillAssignments": ("skillAssignments", (lambda _v: [((lambda _v: _encode_VariationSkillAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
 }
 
 def _encode_AgentVariationSpec(data: Any) -> Any:
@@ -9199,6 +9749,8 @@ def _encode_CreateAndStreamObjectiveRequest_Metadata(data: Any) -> Any:
 _FIELDS_CreateObjectiveRequest_Secret: Dict[str, Any] = {
     "name": ("name", None),
     "value": ("value", None),
+    "sub_agent_inheritance": ("subAgentInheritance", None),
+    "subAgentInheritance": ("subAgentInheritance", None),
 }
 
 def _encode_CreateObjectiveRequest_Secret(data: Any) -> Any:
@@ -9226,6 +9778,8 @@ def _encode_CreateResourceMetadata(data: Any) -> Any:
 _FIELDS_CreateWidgetSessionRequest_Secret: Dict[str, Any] = {
     "name": ("name", None),
     "value": ("value", None),
+    "sub_agent_inheritance": ("subAgentInheritance", None),
+    "subAgentInheritance": ("subAgentInheritance", None),
 }
 
 def _encode_CreateWidgetSessionRequest_Secret(data: Any) -> Any:
@@ -9302,11 +9856,14 @@ def _encode_MemoryEntryUpdateSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_MemoryEntryUpdateSpec, data)
 
 _FIELDS_MemoryLayerSpec: Dict[str, Any] = {
-    "type": ("type", None),
     "description": ("description", None),
+    "agent_id": ("agentId", None),
+    "agentId": ("agentId", None),
+    "episodic_key": ("episodicKey", None),
+    "episodicKey": ("episodicKey", None),
 }
 
-_DROP_MemoryLayerSpec = frozenset(("agentId", "agent_id", "episodicKey", "episodic_key", "expiresAt", "expires_at", "subjectId", "subject_id", "systemManaged", "system_managed", "tenantId", "tenant_id",))
+_DROP_MemoryLayerSpec = frozenset(("expiresAt", "expires_at", "subjectId", "subject_id", "tenantId", "tenant_id",))
 def _encode_MemoryLayerSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_MemoryLayerSpec, data, _DROP_MemoryLayerSpec)
 
@@ -9499,6 +10056,15 @@ _FIELDS_SetToolCallContentRequest_TextBlock: Dict[str, Any] = {
 def _encode_SetToolCallContentRequest_TextBlock(data: Any) -> Any:
     return _encode_fields(_FIELDS_SetToolCallContentRequest_TextBlock, data)
 
+_FIELDS_SkillFrontmatter: Dict[str, Any] = {
+    "license": ("license", None),
+    "compatibility": ("compatibility", None),
+    "metadata": ("metadata", None),
+}
+
+def _encode_SkillFrontmatter(data: Any) -> Any:
+    return _encode_fields(_FIELDS_SkillFrontmatter, data)
+
 _FIELDS_SubjectAssertion: Dict[str, Any] = {
     "id": ("id", None),
     "name": ("name", None),
@@ -9673,6 +10239,8 @@ _FIELDS_ToolSetAdapter_MCP: Dict[str, Any] = {
     "elicitationTimeout": ("elicitationTimeout", None),
     "task_timeout": ("taskTimeout", None),
     "taskTimeout": ("taskTimeout", None),
+    "skills_enabled": ("skillsEnabled", None),
+    "skillsEnabled": ("skillsEnabled", None),
 }
 
 def _encode_ToolSetAdapter_MCP(data: Any) -> Any:
@@ -9823,14 +10391,14 @@ def _encode_VariationAssignment(data: Any) -> Any:
         return (lambda _v: _encode_VariationAssignment_AgentPoolId(_v))(data)
     return data
 
-_FIELDS_VariationMemoryLayerAssignment: Dict[str, Any] = {
-    "memory_layer_id": ("memoryLayerId", None),
-    "memoryLayerId": ("memoryLayerId", None),
-    "position": ("position", None),
+_FIELDS_VariationSkillAssignment: Dict[str, Any] = {
+    "skill_id": ("skillId", None),
+    "skillId": ("skillId", None),
+    "execution": ("execution", None),
 }
 
-def _encode_VariationMemoryLayerAssignment(data: Any) -> Any:
-    return _encode_fields(_FIELDS_VariationMemoryLayerAssignment, data)
+def _encode_VariationSkillAssignment(data: Any) -> Any:
+    return _encode_fields(_FIELDS_VariationSkillAssignment, data)
 
 _FIELDS_VertexConfig: Dict[str, Any] = {
     "project_id": ("projectId", None),
@@ -9850,6 +10418,8 @@ _FIELDS_WidgetSessionSpec: Dict[str, Any] = {
     "expiresAt": ("expiresAt", None),
     "pinned_parameters": ("pinnedParameters", None),
     "pinnedParameters": ("pinnedParameters", None),
+    "sub_agent_inheritance": ("subAgentInheritance", None),
+    "subAgentInheritance": ("subAgentInheritance", None),
 }
 
 _DROP_WidgetSessionSpec = frozenset(("token", "tokenExpiresAt", "token_expires_at",))

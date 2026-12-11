@@ -12,6 +12,7 @@
   "cadenya/resources/accounts.py",
   "cadenya/resources/agent_pools.py",
   "cadenya/resources/agent_schedules.py",
+  "cadenya/resources/agent_skills.py",
   "cadenya/resources/agent_variations.py",
   "cadenya/resources/agents.py",
   "cadenya/resources/ai_provider_keys.py",
