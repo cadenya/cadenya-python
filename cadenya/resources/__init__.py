@@ -8,6 +8,7 @@ from .workspaces import Workspaces
 from .agent_pools import AgentPools
 from .agents import Agents
 from .agent_schedules import AgentSchedules
+from .agent_skills import AgentSkills
 from .agent_variations import AgentVariations
 from .ai_provider_keys import AiProviderKeys
 from .models import Models

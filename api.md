@@ -324,6 +324,34 @@ Resume a schedule
 client.agents.schedules.resume(agent_id: str, id: str, *, workspace_id=None) -> AgentSchedule
 ```
 
+## client.agents.skills
+
+List skills
+
+```python
+client.agents.skills.list(agent_id: str, *, workspace_id=None, limit=None, cursor=None, key=None, query=None, labels=None, sort_order=None) -> SyncPage[AgentSkill]
+```
+Create a new skill
+
+```python
+client.agents.skills.create(agent_id: str, *, workspace_id=None, metadata, spec, content) -> AgentSkillDetail
+```
+Get a skill by ID
+
+```python
+client.agents.skills.retrieve(agent_id: str, id: str, *, workspace_id=None) -> AgentSkillDetail
+```
+Delete a skill
+
+```python
+client.agents.skills.delete(agent_id: str, id: str, *, workspace_id=None) -> None
+```
+Update a skill
+
+```python
+client.agents.skills.update(agent_id: str, id: str, *, workspace_id=None, metadata=None, spec=None, content=None, update_mask=None) -> AgentSkillDetail
+```
+
 ## client.agents.variations
 
 List variations
@@ -356,25 +384,25 @@ Add an assignment to a variation
 ```python
 client.agents.variations.add_assignment(agent_id: str, variation_id: str, *, workspace_id=None, body) -> AgentVariation
 ```
-Attach a memory layer to a variation
+Assign a skill to a variation
 
 ```python
-client.agents.variations.add_memory_layer(agent_id: str, variation_id: str, *, workspace_id=None, memory_layer_id, position=None) -> AgentVariation
+client.agents.variations.add_skill(agent_id: str, variation_id: str, *, workspace_id=None, skill_id, execution=None) -> AgentVariation
 ```
 Remove an assignment from a variation
 
 ```python
 client.agents.variations.remove_assignment(agent_id: str, variation_id: str, *, workspace_id=None, body) -> AgentVariation
 ```
-Remove a memory layer assignment from a variation
+Remove a skill assignment from a variation
 
 ```python
-client.agents.variations.remove_memory_layer(agent_id: str, variation_id: str, *, workspace_id=None, memory_layer_id) -> AgentVariation
+client.agents.variations.remove_skill(agent_id: str, variation_id: str, *, workspace_id=None, skill_id) -> AgentVariation
 ```
-Update a variation's memory layer assignment
+Update a variation's skill assignment
 
 ```python
-client.agents.variations.update_memory_layer(agent_id: str, variation_id: str, *, workspace_id=None, memory_layer_id, position) -> AgentVariation
+client.agents.variations.update_skill(agent_id: str, variation_id: str, *, workspace_id=None, skill_id, execution) -> AgentVariation
 ```
 
 ## client.ai_provider_keys
@@ -448,7 +476,7 @@ client.models.swap_on_variations(*, workspace_id=None, model_swaps=None) -> None
 List memory layers
 
 ```python
-client.memory_layers.list(*, workspace_id=None, limit=None, cursor=None, prefix=None, query=None, type=None, agent_id=None, episodic_key_prefix=None, labels=None, tenant_id=None, subject_id=None, sort_order=None, include_info=None) -> SyncPage[MemoryLayer]
+client.memory_layers.list(*, workspace_id=None, limit=None, cursor=None, prefix=None, query=None, agent_id=None, episodic_key_prefix=None, labels=None, tenant_id=None, subject_id=None, sort_order=None, include_info=None) -> SyncPage[MemoryLayer]
 ```
 Create a new memory layer
 
@@ -509,7 +537,7 @@ client.objectives.list(*, workspace_id=None, limit=None, cursor=None, agent_id=N
 Create a new objective
 
 ```python
-client.objectives.create(*, workspace_id=None, agent_id, variation_id=None, metadata=None, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None) -> Objective
+client.objectives.create(*, workspace_id=None, agent_id, variation_id=None, metadata=None, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None) -> Objective
 ```
 Get an objective by ID
 
@@ -571,6 +599,16 @@ Remove a queued action
 ```python
 client.objectives.remove_queued_action(objective_id: str, *, workspace_id=None, queued_action_id) -> ObjectiveQueuedAction
 ```
+List objective skills
+
+```python
+client.objectives.list_skills(objective_id: str, *, workspace_id=None, limit=None, cursor=None) -> SyncPage[ObjectiveSkill]
+```
+Get an objective skill
+
+```python
+client.objectives.retrieve_skill(objective_id: str, skill_id: str, *, workspace_id=None) -> ObjectiveSkillDetail
+```
 List objective tool calls
 
 ```python
@@ -624,7 +662,7 @@ client.objectives.interrupt(objective_id: str, *, workspace_id=None) -> Objectiv
 Create an objective and stream its events
 
 ```python
-client.objectives.create_and_stream(*, workspace_id=None, agent_id, variation_id=None, metadata, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, include_deltas=None, last_event_id=None) -> Stream[CreateAndStreamObjectiveResponse]
+client.objectives.create_and_stream(*, workspace_id=None, agent_id, variation_id=None, metadata, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, include_deltas=None, last_event_id=None) -> Stream[CreateAndStreamObjectiveResponse]
 ```
 
 ## client.tool_search
@@ -774,6 +812,26 @@ client.tool_sets.secrets.update(tool_set_id: str, id: str, *, workspace_id=None,
 
 ## client.tool_sets.tools
 
+List a tool set's skills
+
+```python
+client.tool_sets.tools.list_set_skills(*, workspace_id=None, tool_set_id, limit=None, cursor=None, query=None, states=None, sort_order=None) -> SyncPage[ToolSetSkill]
+```
+Get a tool set's skill
+
+```python
+client.tool_sets.tools.retrieve_set_skill(id: str, *, workspace_id=None, tool_set_id) -> ToolSetSkill
+```
+Omit a tool set's skill
+
+```python
+client.tool_sets.tools.omit_set_skill(id: str, *, workspace_id=None, tool_set_id) -> ToolSetSkill
+```
+Restore a tool set's skill
+
+```python
+client.tool_sets.tools.restore_set_skill(id: str, *, workspace_id=None, tool_set_id) -> ToolSetSkill
+```
 List tools
 
 ```python

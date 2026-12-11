@@ -14,6 +14,80 @@ class Tools:
     def __init__(self, core: Core) -> None:
         self._core = core
 
+    def list_set_skills(
+        self,
+        *,
+        tool_set_id: str,
+        workspace_id: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        query: Optional[str] = None,
+        states: Optional[List[types.ToolServiceListToolSetSkillsStates]] = None,
+        sort_order: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> SyncPage[types.ToolSetSkill]:
+        """List a tool set's skills"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/tool_sets/{path_param('toolSetId', tool_set_id)}/skills"
+        states = list(states) if states is not None else None
+        _query = {
+            "limit": limit,
+            "cursor": cursor,
+            "query": query,
+            "states": states,
+            "sortOrder": sort_order,
+        }
+        _data = self._core.request("GET", _path, query=_query, request_options=request_options) or {}
+        _items = decode_response("tool_sets.tools.list_set_skills", _data, lambda _d: [types.ToolSetSkill._from_json(item) for item in (_d.get("items") or [])])
+        _next_cursor = (((_data).get("pagination") or {})).get("nextCursor") or ""
+
+        def _fetch(_cursor: str) -> SyncPage[types.ToolSetSkill]:
+            return self.list_set_skills(tool_set_id=tool_set_id, workspace_id=workspace_id, limit=limit, cursor=_cursor, query=query, states=states, sort_order=sort_order, request_options=request_options)
+
+        return SyncPage(_items, _next_cursor, _fetch)
+
+    def retrieve_set_skill(
+        self,
+        id: str,
+        *,
+        tool_set_id: str,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.ToolSetSkill:
+        """Get a tool set's skill"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/tool_sets/{path_param('toolSetId', tool_set_id)}/skills/{path_param('id', id)}"
+        _data = self._core.request("GET", _path, request_options=request_options)
+        return decode_response("tool_sets.tools.retrieve_set_skill", _data, lambda _d: types.ToolSetSkill._from_json(_d))
+
+    def omit_set_skill(
+        self,
+        id: str,
+        *,
+        tool_set_id: str,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.ToolSetSkill:
+        """Omit a tool set's skill"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/tool_sets/{path_param('toolSetId', tool_set_id)}/skills/{path_param('id', id)}:omit"
+        _data = self._core.request("POST", _path, request_options=request_options)
+        return decode_response("tool_sets.tools.omit_set_skill", _data, lambda _d: types.ToolSetSkill._from_json(_d))
+
+    def restore_set_skill(
+        self,
+        id: str,
+        *,
+        tool_set_id: str,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.ToolSetSkill:
+        """Restore a tool set's skill"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/tool_sets/{path_param('toolSetId', tool_set_id)}/skills/{path_param('id', id)}:restore"
+        _data = self._core.request("POST", _path, request_options=request_options)
+        return decode_response("tool_sets.tools.restore_set_skill", _data, lambda _d: types.ToolSetSkill._from_json(_d))
+
     def list(
         self,
         tool_set_id: str,

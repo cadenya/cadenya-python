@@ -25,7 +25,6 @@ class MemoryLayers:
         cursor: Optional[str] = None,
         prefix: Optional[str] = None,
         query: Optional[str] = None,
-        type: Optional[types.MemoryServiceListMemoryLayersType] = None,
         agent_id: Optional[str] = None,
         episodic_key_prefix: Optional[str] = None,
         labels: Optional[str] = None,
@@ -43,7 +42,6 @@ class MemoryLayers:
             "cursor": cursor,
             "prefix": prefix,
             "query": query,
-            "type": type,
             "agentId": agent_id,
             "episodicKeyPrefix": episodic_key_prefix,
             "labels": labels,
@@ -57,7 +55,7 @@ class MemoryLayers:
         _next_cursor = (((_data).get("pagination") or {})).get("nextCursor") or ""
 
         def _fetch(_cursor: str) -> SyncPage[types.MemoryLayer]:
-            return self.list(workspace_id=workspace_id, limit=limit, cursor=_cursor, prefix=prefix, query=query, type=type, agent_id=agent_id, episodic_key_prefix=episodic_key_prefix, labels=labels, tenant_id=tenant_id, subject_id=subject_id, sort_order=sort_order, include_info=include_info, request_options=request_options)
+            return self.list(workspace_id=workspace_id, limit=limit, cursor=_cursor, prefix=prefix, query=query, agent_id=agent_id, episodic_key_prefix=episodic_key_prefix, labels=labels, tenant_id=tenant_id, subject_id=subject_id, sort_order=sort_order, include_info=include_info, request_options=request_options)
 
         return SyncPage(_items, _next_cursor, _fetch)
 

@@ -131,26 +131,26 @@ class AgentVariations:
         _data = self._core.request("POST", _path, body=(lambda _v: types._encode_AddAgentVariationAssignmentRequest(_v))(body), request_options=request_options)
         return decode_response("agents.variations.add_assignment", _data, lambda _d: types.AgentVariation._from_json(_d))
 
-    def add_memory_layer(
+    def add_skill(
         self,
         agent_id: str,
         variation_id: str,
         *,
-        memory_layer_id: str,
+        skill_id: str,
         workspace_id: Optional[str] = None,
-        position: Optional[int] = None,
+        execution: Optional[types.AddAgentVariationSkillRequestExecution2] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> types.AgentVariation:
-        """Attach a memory layer to a variation"""
+        """Assign a skill to a variation"""
         workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
-        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}/variations/{path_param('variationId', variation_id)}:addMemoryLayer"
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}/variations/{path_param('variationId', variation_id)}:addSkill"
         _body = {
-            "memoryLayerId": memory_layer_id,
-            "position": position,
+            "skillId": skill_id,
+            "execution": execution,
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
         _data = self._core.request("POST", _path, body=_body, request_options=request_options)
-        return decode_response("agents.variations.add_memory_layer", _data, lambda _d: types.AgentVariation._from_json(_d))
+        return decode_response("agents.variations.add_skill", _data, lambda _d: types.AgentVariation._from_json(_d))
 
     def remove_assignment(
         self,
@@ -167,42 +167,42 @@ class AgentVariations:
         _data = self._core.request("POST", _path, body=(lambda _v: types._encode_RemoveAgentVariationAssignmentRequest(_v))(body), request_options=request_options)
         return decode_response("agents.variations.remove_assignment", _data, lambda _d: types.AgentVariation._from_json(_d))
 
-    def remove_memory_layer(
+    def remove_skill(
         self,
         agent_id: str,
         variation_id: str,
         *,
-        memory_layer_id: str,
+        skill_id: str,
         workspace_id: Optional[str] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> types.AgentVariation:
-        """Remove a memory layer assignment from a variation"""
+        """Remove a skill assignment from a variation"""
         workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
-        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}/variations/{path_param('variationId', variation_id)}:removeMemoryLayer"
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}/variations/{path_param('variationId', variation_id)}:removeSkill"
         _body = {
-            "memoryLayerId": memory_layer_id,
+            "skillId": skill_id,
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
         _data = self._core.request("POST", _path, body=_body, request_options=request_options)
-        return decode_response("agents.variations.remove_memory_layer", _data, lambda _d: types.AgentVariation._from_json(_d))
+        return decode_response("agents.variations.remove_skill", _data, lambda _d: types.AgentVariation._from_json(_d))
 
-    def update_memory_layer(
+    def update_skill(
         self,
         agent_id: str,
         variation_id: str,
         *,
-        memory_layer_id: str,
-        position: int,
+        skill_id: str,
+        execution: types.UpdateAgentVariationSkillRequestExecution2,
         workspace_id: Optional[str] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> types.AgentVariation:
-        """Update a variation's memory layer assignment"""
+        """Update a variation's skill assignment"""
         workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
-        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}/variations/{path_param('variationId', variation_id)}:updateMemoryLayer"
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}/variations/{path_param('variationId', variation_id)}:updateSkill"
         _body = {
-            "memoryLayerId": memory_layer_id,
-            "position": position,
+            "skillId": skill_id,
+            "execution": execution,
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
         _data = self._core.request("POST", _path, body=_body, request_options=request_options)
-        return decode_response("agents.variations.update_memory_layer", _data, lambda _d: types.AgentVariation._from_json(_d))
+        return decode_response("agents.variations.update_skill", _data, lambda _d: types.AgentVariation._from_json(_d))

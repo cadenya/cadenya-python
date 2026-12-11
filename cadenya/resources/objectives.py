@@ -80,6 +80,7 @@ class Objectives:
         pinned_parameters: Optional[Dict[str, str]] = None,
         client_tools: Optional[types.ClientToolsParam] = None,
         system_prompt: Optional[str] = None,
+        sub_agent_inheritance: Optional[types.CreateObjectiveRequestSubAgentInheritance2] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> types.Objective:
         """Create a new objective"""
@@ -100,6 +101,7 @@ class Objectives:
             "pinnedParameters": pinned_parameters,
             "clientTools": (lambda _v: types._encode_ClientTools(_v))(client_tools),
             "systemPrompt": system_prompt,
+            "subAgentInheritance": sub_agent_inheritance,
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
         _data = self._core.request("POST", _path, body=_body, request_options=request_options)
@@ -367,6 +369,45 @@ class Objectives:
         _data = self._core.request("POST", _path, request_options=request_options)
         return decode_response("objectives.remove_queued_action", _data, lambda _d: types.ObjectiveQueuedAction._from_json(_d))
 
+    def list_skills(
+        self,
+        objective_id: str,
+        *,
+        workspace_id: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> SyncPage[types.ObjectiveSkill]:
+        """List objective skills"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/objectives/{path_param('objectiveId', objective_id)}/skills"
+        _query = {
+            "limit": limit,
+            "cursor": cursor,
+        }
+        _data = self._core.request("GET", _path, query=_query, request_options=request_options) or {}
+        _items = decode_response("objectives.list_skills", _data, lambda _d: [types.ObjectiveSkill._from_json(item) for item in (_d.get("items") or [])])
+        _next_cursor = (((_data).get("pagination") or {})).get("nextCursor") or ""
+
+        def _fetch(_cursor: str) -> SyncPage[types.ObjectiveSkill]:
+            return self.list_skills(objective_id, workspace_id=workspace_id, limit=limit, cursor=_cursor, request_options=request_options)
+
+        return SyncPage(_items, _next_cursor, _fetch)
+
+    def retrieve_skill(
+        self,
+        objective_id: str,
+        skill_id: str,
+        *,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.ObjectiveSkillDetail:
+        """Get an objective skill"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/objectives/{path_param('objectiveId', objective_id)}/skills/{path_param('skillId', skill_id)}"
+        _data = self._core.request("GET", _path, request_options=request_options)
+        return decode_response("objectives.retrieve_skill", _data, lambda _d: types.ObjectiveSkillDetail._from_json(_d))
+
     def list_tool_calls(
         self,
         objective_id: str,
@@ -578,6 +619,7 @@ class Objectives:
         pinned_parameters: Optional[Dict[str, str]] = None,
         client_tools: Optional[types.ClientToolsParam] = None,
         system_prompt: Optional[str] = None,
+        sub_agent_inheritance: Optional[types.CreateAndStreamObjectiveRequestSubAgentInheritance2] = None,
         include_deltas: Optional[bool] = None,
         last_event_id: Optional[str] = None,
         request_options: Optional[RequestOptions] = None,
@@ -600,6 +642,7 @@ class Objectives:
             "pinnedParameters": pinned_parameters,
             "clientTools": (lambda _v: types._encode_ClientTools(_v))(client_tools),
             "systemPrompt": system_prompt,
+            "subAgentInheritance": sub_agent_inheritance,
             "includeDeltas": include_deltas,
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
