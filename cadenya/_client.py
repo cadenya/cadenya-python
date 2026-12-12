@@ -23,6 +23,7 @@ from .resources import (
     Models,
     MemoryLayers,
     Objectives,
+    Revisions,
     ToolSearch,
     Tenants,
     ToolSets,
@@ -86,6 +87,7 @@ class Cadenya:
         self.models = Models(core)
         self.memory_layers = MemoryLayers(core)
         self.objectives = Objectives(core)
+        self.revisions = Revisions(core)
         self.tool_search = ToolSearch(core)
         self.tenants = Tenants(core)
         self.tool_sets = ToolSets(core)

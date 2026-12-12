@@ -892,6 +892,21 @@ class AgentVariationSpec_ProgressiveDiscovery:
 
 
 @dataclass
+class ApproveRevisionRequest:
+    workspace_id: Optional[str] = None
+    id: Optional[str] = None
+    validate_only: Optional[bool] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ApproveRevisionRequest":
+        return ApproveRevisionRequest(
+            workspace_id=data.get("workspaceId"),
+            id=data.get("id"),
+            validate_only=data.get("validateOnly"),
+        )
+
+
+@dataclass
 class ApproveToolCallRequest:
     workspace_id: Optional[str] = None
     objective_id: Optional[str] = None
@@ -1825,6 +1840,25 @@ class CreateResourceMetadata:
 
 
 @dataclass
+class CreateRevisionRequest:
+    resource_id: str
+    snapshot: RevisionSnapshot
+    workspace_id: Optional[str] = None
+    parent_id: Optional[str] = None
+    description: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "CreateRevisionRequest":
+        return CreateRevisionRequest(
+            workspace_id=data.get("workspaceId"),
+            resource_id=_req(data, "CreateRevisionRequest", "resourceId"),
+            parent_id=data.get("parentId"),
+            description=data.get("description"),
+            snapshot=None if _req(data, "CreateRevisionRequest", "snapshot") is None else _decode_RevisionSnapshot(_req(data, "CreateRevisionRequest", "snapshot")),
+        )
+
+
+@dataclass
 class CreateToolRequest:
     metadata: CreateResourceMetadata
     spec: ToolSpec
@@ -2527,6 +2561,19 @@ class ListProfilesResponse:
     def _from_json(data: Any) -> "ListProfilesResponse":
         return ListProfilesResponse(
             items=None if _req(data, "ListProfilesResponse", "items") is None else [Profile._from_json(item) for item in (_req(data, "ListProfilesResponse", "items"))],
+            pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
+        )
+
+
+@dataclass
+class ListRevisionsResponse:
+    items: List[Revision]
+    pagination: Optional[Page] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ListRevisionsResponse":
+        return ListRevisionsResponse(
+            items=None if _req(data, "ListRevisionsResponse", "items") is None else [Revision._from_json(item) for item in (_req(data, "ListRevisionsResponse", "items"))],
             pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
         )
 
@@ -4196,6 +4243,19 @@ class ReasoningDelta:
 
 
 @dataclass
+class RejectRevisionRequest:
+    workspace_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RejectRevisionRequest":
+        return RejectRevisionRequest(
+            workspace_id=data.get("workspaceId"),
+            id=data.get("id"),
+        )
+
+
+@dataclass
 class RemoveAPIKeyWorkspaceRequest:
     workspace_id: str
     id: Optional[str] = None
@@ -4291,6 +4351,7 @@ class ResourceMetadata:
     profile_id: str
     created_at: datetime
     updated_at: Optional[datetime] = None
+    revision: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ResourceMetadata":
@@ -4304,6 +4365,7 @@ class ResourceMetadata:
             profile_id=_req(data, "ResourceMetadata", "profileId"),
             created_at=None if _req(data, "ResourceMetadata", "createdAt") is None else parse_datetime(_req(data, "ResourceMetadata", "createdAt")),
             updated_at=None if data.get("updatedAt") is None else parse_datetime(data.get("updatedAt")),
+            revision=data.get("revision"),
         )
 
 RespondToObjectiveElicitationRequestAction = Literal["ELICITATION_ACTION_UNSPECIFIED", "ELICITATION_ACTION_ACCEPT", "ELICITATION_ACTION_DECLINE", "ELICITATION_ACTION_CANCEL"]
@@ -4325,6 +4387,21 @@ class RespondToObjectiveElicitationRequest:
             elicitation_id=data.get("elicitationId"),
             action=_req(data, "RespondToObjectiveElicitationRequest", "action"),
             content=data.get("content"),
+        )
+
+
+@dataclass
+class RestoreRevisionRequest:
+    workspace_id: Optional[str] = None
+    id: Optional[str] = None
+    validate_only: Optional[bool] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RestoreRevisionRequest":
+        return RestoreRevisionRequest(
+            workspace_id=data.get("workspaceId"),
+            id=data.get("id"),
+            validate_only=data.get("validateOnly"),
         )
 
 
@@ -4388,6 +4465,142 @@ class RevealAPIKeyRequest:
         return RevealAPIKeyRequest(
             id=data.get("id"),
         )
+
+RevisionState = Literal["STATE_UNSPECIFIED", "STATE_APPLIED", "STATE_PROPOSED", "STATE_APPROVED", "STATE_REJECTED"]
+
+
+@dataclass
+class Revision:
+    """One entry in a resource's history, without the resource itself."""
+
+    metadata: OperationMetadata
+    info: RevisionInfo
+    state: RevisionState
+
+    @staticmethod
+    def _from_json(data: Any) -> "Revision":
+        return Revision(
+            metadata=None if _req(data, "Revision", "metadata") is None else OperationMetadata._from_json(_req(data, "Revision", "metadata")),
+            info=None if _req(data, "Revision", "info") is None else RevisionInfo._from_json(_req(data, "Revision", "info")),
+            state=_req(data, "Revision", "state"),
+        )
+
+RevisionDetailState = Literal["STATE_UNSPECIFIED", "STATE_APPLIED", "STATE_PROPOSED", "STATE_APPROVED", "STATE_REJECTED"]
+
+
+@dataclass
+class RevisionDetail:
+    """One entry in a resource's history, with the resource as it stood."""
+
+    metadata: OperationMetadata
+    info: RevisionInfo
+    state: RevisionDetailState
+    snapshot: RevisionSnapshot
+    base_snapshot: Optional[RevisionSnapshot] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionDetail":
+        return RevisionDetail(
+            metadata=None if _req(data, "RevisionDetail", "metadata") is None else OperationMetadata._from_json(_req(data, "RevisionDetail", "metadata")),
+            info=None if _req(data, "RevisionDetail", "info") is None else RevisionInfo._from_json(_req(data, "RevisionDetail", "info")),
+            state=_req(data, "RevisionDetail", "state"),
+            snapshot=None if _req(data, "RevisionDetail", "snapshot") is None else _decode_RevisionSnapshot(_req(data, "RevisionDetail", "snapshot")),
+            base_snapshot=None if data.get("baseSnapshot") is None else _decode_RevisionSnapshot(data.get("baseSnapshot")),
+        )
+
+RevisionInfoAction = Literal["REVISION_ACTION_UNSPECIFIED", "REVISION_ACTION_CREATE", "REVISION_ACTION_UPDATE", "REVISION_ACTION_DELETE", "REVISION_ACTION_STATE_CHANGE", "REVISION_ACTION_RESTORE", "REVISION_ACTION_APPROVE", "REVISION_ACTION_BASELINE"]
+
+RevisionInfoRestoreScope = Literal["REVISION_RESTORE_SCOPE_UNSPECIFIED", "REVISION_RESTORE_SCOPE_NONE", "REVISION_RESTORE_SCOPE_METADATA", "REVISION_RESTORE_SCOPE_FULL"]
+
+
+@dataclass
+class RevisionInfo:
+    """What a revision changed, on which resource, and who made it."""
+
+    resource_type: str
+    resource_id: str
+    action: RevisionInfoAction
+    changed_paths: List[str]
+    size_bytes: str
+    restore_scope: RevisionInfoRestoreScope
+    parent_id: Optional[str] = None
+    revision: Optional[str] = None
+    profile: Optional[Profile] = None
+    api_key_id: Optional[str] = None
+    objective_id: Optional[str] = None
+    source_revision_id: Optional[str] = None
+    base_revision: Optional[str] = None
+    description: Optional[str] = None
+    decided_by: Optional[Profile] = None
+    decided_at: Optional[datetime] = None
+    stale: Optional[bool] = None
+    owner_id: Optional[str] = None
+    resource_name: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionInfo":
+        return RevisionInfo(
+            resource_type=_req(data, "RevisionInfo", "resourceType"),
+            resource_id=_req(data, "RevisionInfo", "resourceId"),
+            parent_id=data.get("parentId"),
+            revision=data.get("revision"),
+            action=_req(data, "RevisionInfo", "action"),
+            profile=None if data.get("profile") is None else Profile._from_json(data.get("profile")),
+            api_key_id=data.get("apiKeyId"),
+            objective_id=data.get("objectiveId"),
+            changed_paths=_req(data, "RevisionInfo", "changedPaths"),
+            source_revision_id=data.get("sourceRevisionId"),
+            size_bytes=_req(data, "RevisionInfo", "sizeBytes"),
+            base_revision=data.get("baseRevision"),
+            description=data.get("description"),
+            decided_by=None if data.get("decidedBy") is None else Profile._from_json(data.get("decidedBy")),
+            decided_at=None if data.get("decidedAt") is None else parse_datetime(data.get("decidedAt")),
+            stale=data.get("stale"),
+            restore_scope=_req(data, "RevisionInfo", "restoreScope"),
+            owner_id=data.get("ownerId"),
+            resource_name=data.get("resourceName"),
+        )
+
+RevisionSnapshot = Union["RevisionSnapshot_Agent", "RevisionSnapshot_AgentVariation", "RevisionSnapshot_AgentSkill", "RevisionSnapshot_MemoryLayer", "RevisionSnapshot_MemoryEntry", "RevisionSnapshot_ToolSet", "RevisionSnapshot_Tool", "RevisionSnapshot_ToolSetSkill", "RevisionSnapshot_ToolSetSecret", "RevisionSnapshot_WorkspaceSecret", "RevisionSnapshot_AiProviderKey", "RevisionSnapshot_Widget", "RevisionSnapshot_AgentPool", "RevisionSnapshot_AgentSchedule", "RevisionSnapshot_Model"]
+
+
+def _decode_RevisionSnapshot(data: Any) -> Any:
+    if data is None:
+        return None
+    tag = data.get("type")
+    if not tag:
+        return None
+    if tag == "agent":
+        return RevisionSnapshot_Agent._from_json(data)
+    if tag == "agentVariation":
+        return RevisionSnapshot_AgentVariation._from_json(data)
+    if tag == "agentSkill":
+        return RevisionSnapshot_AgentSkill._from_json(data)
+    if tag == "memoryLayer":
+        return RevisionSnapshot_MemoryLayer._from_json(data)
+    if tag == "memoryEntry":
+        return RevisionSnapshot_MemoryEntry._from_json(data)
+    if tag == "toolSet":
+        return RevisionSnapshot_ToolSet._from_json(data)
+    if tag == "tool":
+        return RevisionSnapshot_Tool._from_json(data)
+    if tag == "toolSetSkill":
+        return RevisionSnapshot_ToolSetSkill._from_json(data)
+    if tag == "toolSetSecret":
+        return RevisionSnapshot_ToolSetSecret._from_json(data)
+    if tag == "workspaceSecret":
+        return RevisionSnapshot_WorkspaceSecret._from_json(data)
+    if tag == "aiProviderKey":
+        return RevisionSnapshot_AiProviderKey._from_json(data)
+    if tag == "widget":
+        return RevisionSnapshot_Widget._from_json(data)
+    if tag == "agentPool":
+        return RevisionSnapshot_AgentPool._from_json(data)
+    if tag == "agentSchedule":
+        return RevisionSnapshot_AgentSchedule._from_json(data)
+    if tag == "model":
+        return RevisionSnapshot_Model._from_json(data)
+    raise ValueError(f"RevisionSnapshot: unknown type {tag!r}")
 
 
 @dataclass
@@ -8577,6 +8790,201 @@ class CreateAndStreamObjectiveResponse_Event:
             event=None if _req(data, "CreateAndStreamObjectiveResponse_Event", "event") is None else ObjectiveEvent._from_json(_req(data, "CreateAndStreamObjectiveResponse_Event", "event")),
         )
 
+
+@dataclass
+class RevisionSnapshot_Agent:
+    type: Literal["agent"]
+    agent: Agent
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_Agent":
+        return RevisionSnapshot_Agent(
+            type=_req(data, "RevisionSnapshot_Agent", "type"),
+            agent=None if _req(data, "RevisionSnapshot_Agent", "agent") is None else Agent._from_json(_req(data, "RevisionSnapshot_Agent", "agent")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_AgentVariation:
+    type: Literal["agentVariation"]
+    agent_variation: AgentVariation
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_AgentVariation":
+        return RevisionSnapshot_AgentVariation(
+            type=_req(data, "RevisionSnapshot_AgentVariation", "type"),
+            agent_variation=None if _req(data, "RevisionSnapshot_AgentVariation", "agentVariation") is None else AgentVariation._from_json(_req(data, "RevisionSnapshot_AgentVariation", "agentVariation")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_AgentSkill:
+    type: Literal["agentSkill"]
+    agent_skill: AgentSkillDetail
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_AgentSkill":
+        return RevisionSnapshot_AgentSkill(
+            type=_req(data, "RevisionSnapshot_AgentSkill", "type"),
+            agent_skill=None if _req(data, "RevisionSnapshot_AgentSkill", "agentSkill") is None else AgentSkillDetail._from_json(_req(data, "RevisionSnapshot_AgentSkill", "agentSkill")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_MemoryLayer:
+    type: Literal["memoryLayer"]
+    memory_layer: MemoryLayer
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_MemoryLayer":
+        return RevisionSnapshot_MemoryLayer(
+            type=_req(data, "RevisionSnapshot_MemoryLayer", "type"),
+            memory_layer=None if _req(data, "RevisionSnapshot_MemoryLayer", "memoryLayer") is None else MemoryLayer._from_json(_req(data, "RevisionSnapshot_MemoryLayer", "memoryLayer")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_MemoryEntry:
+    type: Literal["memoryEntry"]
+    memory_entry: MemoryEntryDetail
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_MemoryEntry":
+        return RevisionSnapshot_MemoryEntry(
+            type=_req(data, "RevisionSnapshot_MemoryEntry", "type"),
+            memory_entry=None if _req(data, "RevisionSnapshot_MemoryEntry", "memoryEntry") is None else MemoryEntryDetail._from_json(_req(data, "RevisionSnapshot_MemoryEntry", "memoryEntry")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_ToolSet:
+    type: Literal["toolSet"]
+    tool_set: ToolSet
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_ToolSet":
+        return RevisionSnapshot_ToolSet(
+            type=_req(data, "RevisionSnapshot_ToolSet", "type"),
+            tool_set=None if _req(data, "RevisionSnapshot_ToolSet", "toolSet") is None else ToolSet._from_json(_req(data, "RevisionSnapshot_ToolSet", "toolSet")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_Tool:
+    type: Literal["tool"]
+    tool: Tool
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_Tool":
+        return RevisionSnapshot_Tool(
+            type=_req(data, "RevisionSnapshot_Tool", "type"),
+            tool=None if _req(data, "RevisionSnapshot_Tool", "tool") is None else Tool._from_json(_req(data, "RevisionSnapshot_Tool", "tool")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_ToolSetSkill:
+    type: Literal["toolSetSkill"]
+    tool_set_skill: ToolSetSkill
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_ToolSetSkill":
+        return RevisionSnapshot_ToolSetSkill(
+            type=_req(data, "RevisionSnapshot_ToolSetSkill", "type"),
+            tool_set_skill=None if _req(data, "RevisionSnapshot_ToolSetSkill", "toolSetSkill") is None else ToolSetSkill._from_json(_req(data, "RevisionSnapshot_ToolSetSkill", "toolSetSkill")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_ToolSetSecret:
+    type: Literal["toolSetSecret"]
+    tool_set_secret: ToolSetSecret
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_ToolSetSecret":
+        return RevisionSnapshot_ToolSetSecret(
+            type=_req(data, "RevisionSnapshot_ToolSetSecret", "type"),
+            tool_set_secret=None if _req(data, "RevisionSnapshot_ToolSetSecret", "toolSetSecret") is None else ToolSetSecret._from_json(_req(data, "RevisionSnapshot_ToolSetSecret", "toolSetSecret")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_WorkspaceSecret:
+    type: Literal["workspaceSecret"]
+    workspace_secret: WorkspaceSecret
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_WorkspaceSecret":
+        return RevisionSnapshot_WorkspaceSecret(
+            type=_req(data, "RevisionSnapshot_WorkspaceSecret", "type"),
+            workspace_secret=None if _req(data, "RevisionSnapshot_WorkspaceSecret", "workspaceSecret") is None else WorkspaceSecret._from_json(_req(data, "RevisionSnapshot_WorkspaceSecret", "workspaceSecret")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_AiProviderKey:
+    type: Literal["aiProviderKey"]
+    ai_provider_key: AIProviderKey
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_AiProviderKey":
+        return RevisionSnapshot_AiProviderKey(
+            type=_req(data, "RevisionSnapshot_AiProviderKey", "type"),
+            ai_provider_key=None if _req(data, "RevisionSnapshot_AiProviderKey", "aiProviderKey") is None else AIProviderKey._from_json(_req(data, "RevisionSnapshot_AiProviderKey", "aiProviderKey")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_Widget:
+    type: Literal["widget"]
+    widget: Widget
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_Widget":
+        return RevisionSnapshot_Widget(
+            type=_req(data, "RevisionSnapshot_Widget", "type"),
+            widget=None if _req(data, "RevisionSnapshot_Widget", "widget") is None else Widget._from_json(_req(data, "RevisionSnapshot_Widget", "widget")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_AgentPool:
+    type: Literal["agentPool"]
+    agent_pool: AgentPool
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_AgentPool":
+        return RevisionSnapshot_AgentPool(
+            type=_req(data, "RevisionSnapshot_AgentPool", "type"),
+            agent_pool=None if _req(data, "RevisionSnapshot_AgentPool", "agentPool") is None else AgentPool._from_json(_req(data, "RevisionSnapshot_AgentPool", "agentPool")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_AgentSchedule:
+    type: Literal["agentSchedule"]
+    agent_schedule: AgentSchedule
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_AgentSchedule":
+        return RevisionSnapshot_AgentSchedule(
+            type=_req(data, "RevisionSnapshot_AgentSchedule", "type"),
+            agent_schedule=None if _req(data, "RevisionSnapshot_AgentSchedule", "agentSchedule") is None else AgentSchedule._from_json(_req(data, "RevisionSnapshot_AgentSchedule", "agentSchedule")),
+        )
+
+
+@dataclass
+class RevisionSnapshot_Model:
+    type: Literal["model"]
+    model: Model
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_Model":
+        return RevisionSnapshot_Model(
+            type=_req(data, "RevisionSnapshot_Model", "type"),
+            model=None if _req(data, "RevisionSnapshot_Model", "model") is None else Model._from_json(_req(data, "RevisionSnapshot_Model", "model")),
+        )
+
 WidgetSessionErrorReason = Literal["TOKEN_EXPIRED", "SESSION_REVOKED", "SESSION_EXPIRED", "SESSION_EXHAUSTED"]
 
 
@@ -8630,6 +9038,10 @@ ObjectiveServiceListObjectiveToolCallsExecutionStatus = Literal["TOOL_CALL_EXECU
 
 CreateAndStreamObjectiveRequestSubAgentInheritance2 = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
 
+RevisionServiceListRevisionsAction = Literal["REVISION_ACTION_UNSPECIFIED", "REVISION_ACTION_CREATE", "REVISION_ACTION_UPDATE", "REVISION_ACTION_DELETE", "REVISION_ACTION_STATE_CHANGE", "REVISION_ACTION_RESTORE", "REVISION_ACTION_APPROVE", "REVISION_ACTION_BASELINE"]
+
+RevisionServiceListRevisionsState = Literal["STATE_UNSPECIFIED", "STATE_APPLIED", "STATE_PROPOSED", "STATE_APPROVED", "STATE_REJECTED"]
+
 ToolServiceListToolSetsState = Literal["STATE_UNSPECIFIED", "STATE_ACTIVE", "STATE_ARCHIVED"]
 
 ToolServiceListToolSetSkillsStates = Literal["STATE_UNSPECIFIED", "STATE_AVAILABLE", "STATE_OMITTED", "STATE_ARCHIVED"]
@@ -8643,9 +9055,25 @@ WidgetSessionServiceListWidgetSessionsState = Literal["STATE_UNSPECIFIED", "STAT
 
 AIProviderConfigParam = Union["AIProviderConfig_OpenrouterParam", "AIProviderConfig_OpenaiParam", "AIProviderConfig_OpenaiCompatibleParam", "AIProviderConfig_VertexParam", "AIProviderConfig_BedrockParam"]
 AIProviderCredentialParam = Union["AIProviderCredential_ApiKeyParam", "AIProviderCredential_HeadersParam", "AIProviderCredential_GoogleServiceAccountParam", "AIProviderCredential_AwsAccessKeyParam"]
+AIProviderCredentialFieldStatusParam = TypedDict("AIProviderCredentialFieldStatusParam", {
+    "name": str,
+    "sensitive": bool,
+    "configured": bool,
+    "value": str,
+}, total=False)
 AIProviderCredentialPatchParam = TypedDict("AIProviderCredentialPatchParam", {
     "credentials": "AIProviderCredentialParam",
     "clear_fields": List[str],
+}, total=False)
+AIProviderCredentialStatusParam = TypedDict("AIProviderCredentialStatusParam", {
+    "type": str,
+    "fields": List["AIProviderCredentialFieldStatusParam"],
+}, total=False)
+AIProviderKeyParam = TypedDict("AIProviderKeyParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["AIProviderKeySpecParam"],
+}, total=False)
+AIProviderKeyInfoParam = TypedDict("AIProviderKeyInfoParam", {
 }, total=False)
 AIProviderKeySpecParam = TypedDict("AIProviderKeySpecParam", {
     "provider": "AiProviderKeySpecProvider",
@@ -8661,9 +9089,28 @@ APIKeySpecParam = TypedDict("APIKeySpecParam", {
 APIKeyWorkspaceAssignmentParam = TypedDict("APIKeyWorkspaceAssignmentParam", {
     "workspace_id": Required[str],
 }, total=False)
+AccountResourceMetadataParam = TypedDict("AccountResourceMetadataParam", {
+    "name": Required[str],
+    "external_id": Required[str],
+    "labels": Required[Dict[str, str]],
+}, total=False)
 AddAgentVariationAssignmentRequestParam = Union["AddAgentVariationAssignmentRequest_ToolIdParam", "AddAgentVariationAssignmentRequest_ToolSetIdParam", "AddAgentVariationAssignmentRequest_SubAgentIdParam", "AddAgentVariationAssignmentRequest_AgentPoolIdParam"]
+AgentParam = TypedDict("AgentParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["AgentSpecParam"],
+}, total=False)
+AgentInfoParam = TypedDict("AgentInfoParam", {
+    "created_by": "ProfileParam",
+}, total=False)
+AgentPoolParam = TypedDict("AgentPoolParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["AgentPoolSpecParam"],
+}, total=False)
 AgentPoolAssignmentParam = TypedDict("AgentPoolAssignmentParam", {
     "agent_id": Required[str],
+}, total=False)
+AgentPoolInfoParam = TypedDict("AgentPoolInfoParam", {
+    "created_by": Required["ProfileParam"],
 }, total=False)
 AgentPoolSpecParam = TypedDict("AgentPoolSpecParam", {
     "description": Required[str],
@@ -8677,6 +9124,13 @@ AgentPoolUpdateSpecParam = TypedDict("AgentPoolUpdateSpecParam", {
     "assignments": List["AgentPoolAssignmentParam"],
     "instructions": str,
 }, total=False)
+AgentScheduleParam = TypedDict("AgentScheduleParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["AgentScheduleSpecParam"],
+}, total=False)
+AgentScheduleInfoParam = TypedDict("AgentScheduleInfoParam", {
+    "created_by": "ProfileParam",
+}, total=False)
 AgentScheduleSpecParam = TypedDict("AgentScheduleSpecParam", {
     "schedule": Required["AgentScheduleSpec_ScheduleParam"],
     "overlap_policy": "AgentScheduleSpecOverlapPolicy",
@@ -8689,6 +9143,13 @@ AgentScheduleSpec_ScheduleParam = TypedDict("AgentScheduleSpec_ScheduleParam", {
     "calendars": List["Schedule_CalendarParam"],
     "intervals": List["Schedule_IntervalParam"],
     "timezone": str,
+}, total=False)
+AgentSkillDetailParam = TypedDict("AgentSkillDetailParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["AgentSkillSpecParam"],
+}, total=False)
+AgentSkillInfoParam = TypedDict("AgentSkillInfoParam", {
+    "created_by": "ProfileParam",
 }, total=False)
 AgentSkillSpecParam = TypedDict("AgentSkillSpecParam", {
     "key": Required[str],
@@ -8704,6 +9165,15 @@ AgentSpecParam = TypedDict("AgentSpecParam", {
     "enable_episodic_memory": bool,
     "episodic_memory_ttl": str,
     "always_include_subject_memories": bool,
+}, total=False)
+AgentVariationParam = TypedDict("AgentVariationParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["AgentVariationSpecParam"],
+}, total=False)
+AgentVariationInfoParam = TypedDict("AgentVariationInfoParam", {
+    "created_by": "ProfileParam",
+    "score": Required[float],
+    "feedback_count": Required[int],
 }, total=False)
 AgentVariationSpecParam = TypedDict("AgentVariationSpecParam", {
     "system_prompt_template": str,
@@ -8750,6 +9220,8 @@ AutoModeConfigParam = TypedDict("AutoModeConfigParam", {
 AutoModeQuestionParam = TypedDict("AutoModeQuestionParam", {
     "question": Required[str],
     "threshold": Required[float],
+}, total=False)
+BareMetadataParam = TypedDict("BareMetadataParam", {
 }, total=False)
 BedrockConfigParam = TypedDict("BedrockConfigParam", {
     "region": str,
@@ -8859,11 +9331,30 @@ MCP_AnnotationsParam = TypedDict("MCP_AnnotationsParam", {
     "open_world_hint": bool,
 }, total=False)
 MemoryEntryCreateSpecParam = Union["MemoryEntryCreateSpec_ContentParam", "MemoryEntryCreateSpec_UploadIdParam"]
+MemoryEntryDetailParam = TypedDict("MemoryEntryDetailParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["MemoryEntrySpecParam"],
+    "content": Required[str],
+}, total=False)
+MemoryEntryInfoParam = TypedDict("MemoryEntryInfoParam", {
+    "created_by": "ProfileParam",
+}, total=False)
+MemoryEntrySpecParam = TypedDict("MemoryEntrySpecParam", {
+    "key": Required[str],
+    "description": Required[str],
+}, total=False)
 MemoryEntryUpdateSpecParam = TypedDict("MemoryEntryUpdateSpecParam", {
     "key": str,
     "description": str,
     "content": str,
     "upload_id": str,
+}, total=False)
+MemoryLayerParam = TypedDict("MemoryLayerParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["MemoryLayerSpecParam"],
+}, total=False)
+MemoryLayerInfoParam = TypedDict("MemoryLayerInfoParam", {
+    "created_by": "ProfileParam",
 }, total=False)
 MemoryLayerSpecParam = TypedDict("MemoryLayerSpecParam", {
     "description": str,
@@ -8873,6 +9364,17 @@ MemoryLayerSpecParam = TypedDict("MemoryLayerSpecParam", {
 MemoryReferenceParam = TypedDict("MemoryReferenceParam", {
     "memory_layer_id": Required[str],
     "memory_entry_id": str,
+}, total=False)
+ModelParam = TypedDict("ModelParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["ModelSpecParam"],
+}, total=False)
+ModelBasePricingParam = TypedDict("ModelBasePricingParam", {
+    "input_price_per_million_tokens": Required[str],
+    "output_price_per_million_tokens": Required[str],
+    "cached_input_price_per_million_tokens": Required[str],
+}, total=False)
+ModelInfoParam = TypedDict("ModelInfoParam", {
 }, total=False)
 ModelPricingOverrideParam = TypedDict("ModelPricingOverrideParam", {
     "input_price_per_million_tokens": str,
@@ -8908,7 +9410,22 @@ OpenAIConfigParam = TypedDict("OpenAIConfigParam", {
 OpenRouterConfigParam = TypedDict("OpenRouterConfigParam", {
     "region": str,
 }, total=False)
+ProfileParam = TypedDict("ProfileParam", {
+    "metadata": Required["AccountResourceMetadataParam"],
+    "spec": Required["ProfileSpecParam"],
+}, total=False)
+ProfileSpecParam = TypedDict("ProfileSpecParam", {
+    "email": Required[str],
+    "name": Required[str],
+    "type": Required["ProfileSpecType"],
+}, total=False)
 RemoveAgentVariationAssignmentRequestParam = Union["RemoveAgentVariationAssignmentRequest_ToolIdParam", "RemoveAgentVariationAssignmentRequest_ToolSetIdParam", "RemoveAgentVariationAssignmentRequest_SubAgentIdParam", "RemoveAgentVariationAssignmentRequest_AgentPoolIdParam"]
+ResourceMetadataParam = TypedDict("ResourceMetadataParam", {
+    "name": Required[str],
+    "external_id": Required[str],
+    "labels": Required[Dict[str, str]],
+}, total=False)
+RevisionSnapshotParam = Union["RevisionSnapshot_AgentParam", "RevisionSnapshot_AgentVariationParam", "RevisionSnapshot_AgentSkillParam", "RevisionSnapshot_MemoryLayerParam", "RevisionSnapshot_MemoryEntryParam", "RevisionSnapshot_ToolSetParam", "RevisionSnapshot_ToolParam", "RevisionSnapshot_ToolSetSkillParam", "RevisionSnapshot_ToolSetSecretParam", "RevisionSnapshot_WorkspaceSecretParam", "RevisionSnapshot_AiProviderKeyParam", "RevisionSnapshot_WidgetParam", "RevisionSnapshot_AgentPoolParam", "RevisionSnapshot_AgentScheduleParam", "RevisionSnapshot_ModelParam"]
 Schedule_CalendarParam = TypedDict("Schedule_CalendarParam", {
     "second": List["Schedule_RangeParam"],
     "minute": List["Schedule_RangeParam"],
@@ -8944,9 +9461,19 @@ SkillFrontmatterParam = TypedDict("SkillFrontmatterParam", {
     "compatibility": str,
     "metadata": Dict[str, str],
 }, total=False)
+SkillResourceParam = TypedDict("SkillResourceParam", {
+}, total=False)
+Source_RuleParam = TypedDict("Source_RuleParam", {
+    "id": Required[str],
+    "name": Required[str],
+}, total=False)
+Source_ToolParam = TypedDict("Source_ToolParam", {
+}, total=False)
 SubjectAssertionParam = TypedDict("SubjectAssertionParam", {
     "id": Required[str],
     "name": str,
+}, total=False)
+SubjectReferenceParam = TypedDict("SubjectReferenceParam", {
 }, total=False)
 SwapModelOnVariationsRequest_ModelSwapParam = TypedDict("SwapModelOnVariationsRequest_ModelSwapParam", {
     "current_model_id": str,
@@ -8957,11 +9484,52 @@ TenantAssertionParam = TypedDict("TenantAssertionParam", {
     "id": Required[str],
     "name": str,
 }, total=False)
+TenantReferenceParam = TypedDict("TenantReferenceParam", {
+}, total=False)
+ToolParam = TypedDict("ToolParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["ToolSpecParam"],
+}, total=False)
 ToolActionsParam = TypedDict("ToolActionsParam", {
     "parameter_actions": List["ToolParameterActionParam"],
     "result_actions": List["ToolResultActionParam"],
     "widget_argument_exposure": "ToolWidgetArgumentExposureParam",
     "auto_mode": "AutoModeConfigParam",
+}, total=False)
+ToolEffectiveParam = TypedDict("ToolEffectiveParam", {
+    "parameters": Dict[str, Any],
+    "parameter_actions": Required[List["ToolEffective_ParameterActionParam"]],
+    "result_actions": Required[List["ToolEffective_ResultActionParam"]],
+    "auto_mode": "ToolEffective_AutoModeParam",
+    "widget_argument_exposure": "ToolEffective_WidgetArgumentExposureParam",
+    "requires_approval": Required[bool],
+    "rule_errors": Required[List["ToolEffective_RuleErrorParam"]],
+}, total=False)
+ToolEffective_AutoModeParam = TypedDict("ToolEffective_AutoModeParam", {
+    "config": Required["AutoModeConfigParam"],
+    "source": Required["ToolEffective_SourceParam"],
+}, total=False)
+ToolEffective_ParameterActionParam = TypedDict("ToolEffective_ParameterActionParam", {
+    "action": Required["ToolParameterActionParam"],
+    "source": Required["ToolEffective_SourceParam"],
+}, total=False)
+ToolEffective_ResultActionParam = TypedDict("ToolEffective_ResultActionParam", {
+    "action": Required["ToolResultActionParam"],
+    "source": Required["ToolEffective_SourceParam"],
+}, total=False)
+ToolEffective_RuleErrorParam = TypedDict("ToolEffective_RuleErrorParam", {
+    "rule": Required["Source_RuleParam"],
+    "message": Required[str],
+    "applied": Required[bool],
+}, total=False)
+ToolEffective_SourceParam = Union["ToolEffective_Source_RuleParam", "ToolEffective_Source_ToolParam"]
+ToolEffective_WidgetArgumentExposureParam = TypedDict("ToolEffective_WidgetArgumentExposureParam", {
+    "enabled": Required[bool],
+    "source": Required["ToolEffective_SourceParam"],
+}, total=False)
+ToolInfoParam = TypedDict("ToolInfoParam", {
+    "tool_set": "ResourceMetadataParam",
+    "created_by": "ProfileParam",
 }, total=False)
 ToolParameterActionParam = Union["ToolParameterAction_RemoveVariantParam", "ToolParameterAction_SetVariantParam", "ToolParameterAction_PinVariantParam"]
 ToolParameterAction_PinParam = TypedDict("ToolParameterAction_PinParam", {
@@ -8981,6 +9549,10 @@ ToolResultAction_TransformParam = TypedDict("ToolResultAction_TransformParam", {
     "content_template": Required[str],
     "on_error": Required["ToolResultActionTransformOnError"],
     "expect_json": Required[bool],
+}, total=False)
+ToolSetParam = TypedDict("ToolSetParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["ToolSetSpecParam"],
 }, total=False)
 ToolSetAdapterParam = Union["ToolSetAdapter_McpVariantParam", "ToolSetAdapter_HttpVariantParam", "ToolSetAdapter_OpenapiVariantParam", "ToolSetAdapter_BareVariantParam"]
 ToolSetAdapter_ApprovalRequirementFilterParam = Union["ToolSetAdapter_ApprovalRequirementFilter_AlwaysParam", "ToolSetAdapter_ApprovalRequirementFilter_OnlyParam"]
@@ -9016,8 +9588,29 @@ ToolSetAdapter_ToolFilterParam = TypedDict("ToolSetAdapter_ToolFilterParam", {
     "filters": List["ToolSetAdapter_AttributeFilterParam"],
     "operator": Required["ToolSetAdapterToolFilterOperator"],
 }, total=False)
+ToolSetInfoParam = TypedDict("ToolSetInfoParam", {
+    "created_by": "ProfileParam",
+    "available_tools": Required[int],
+    "omitted_tools": Required[int],
+}, total=False)
+ToolSetSecretParam = TypedDict("ToolSetSecretParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["ToolSetSecretSpecParam"],
+}, total=False)
+ToolSetSecretInfoParam = TypedDict("ToolSetSecretInfoParam", {
+    "created_by": "ProfileParam",
+}, total=False)
 ToolSetSecretSpecParam = TypedDict("ToolSetSecretSpecParam", {
     "value": str,
+}, total=False)
+ToolSetSkillParam = TypedDict("ToolSetSkillParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["ToolSetSkillSpecParam"],
+}, total=False)
+ToolSetSkillInfoParam = TypedDict("ToolSetSkillInfoParam", {
+    "tool_set": Required["ResourceMetadataParam"],
+}, total=False)
+ToolSetSkillSpecParam = TypedDict("ToolSetSkillSpecParam", {
 }, total=False)
 ToolSetSpecParam = TypedDict("ToolSetSpecParam", {
     "description": str,
@@ -9067,6 +9660,13 @@ VertexConfigParam = TypedDict("VertexConfigParam", {
     "project_id": str,
     "location": str,
 }, total=False)
+WidgetParam = TypedDict("WidgetParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["WidgetSpecParam"],
+}, total=False)
+WidgetInfoParam = TypedDict("WidgetInfoParam", {
+    "created_by": "ProfileParam",
+}, total=False)
 WidgetSessionSpecParam = TypedDict("WidgetSessionSpecParam", {
     "widget_id": Required[str],
     "tenant": Required["TenantAssertionParam"],
@@ -9079,6 +9679,13 @@ WidgetSpecParam = TypedDict("WidgetSpecParam", {
     "agent_id": Required[str],
     "variation_id": str,
     "origin_allowlist": List[str],
+}, total=False)
+WorkspaceSecretParam = TypedDict("WorkspaceSecretParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["WorkspaceSecretSpecParam"],
+}, total=False)
+WorkspaceSecretInfoParam = TypedDict("WorkspaceSecretInfoParam", {
+    "created_by": "ProfileParam",
 }, total=False)
 WorkspaceSecretSpecParam = TypedDict("WorkspaceSecretSpecParam", {
     "value": str,
@@ -9186,6 +9793,14 @@ ToolParameterAction_PinVariantParam = TypedDict("ToolParameterAction_PinVariantP
 ToolResultAction_TransformVariantParam = TypedDict("ToolResultAction_TransformVariantParam", {
     "type": Required[Literal["transform"]],
     "transform": Required["ToolResultAction_TransformParam"],
+}, total=False)
+ToolEffective_Source_RuleParam = TypedDict("ToolEffective_Source_RuleParam", {
+    "type": Required[Literal["rule"]],
+    "rule": Required["Source_RuleParam"],
+}, total=False)
+ToolEffective_Source_ToolParam = TypedDict("ToolEffective_Source_ToolParam", {
+    "type": Required[Literal["tool"]],
+    "tool": Required["Source_ToolParam"],
 }, total=False)
 ToolSpec_Config_HttpParam = TypedDict("ToolSpec_Config_HttpParam", {
     "type": Required[Literal["http"]],
@@ -9327,6 +9942,66 @@ ModelSpec_Capability_StreamingParam = TypedDict("ModelSpec_Capability_StreamingP
     "type": Required[Literal["streaming"]],
     "streaming": Required["Capability_StreamingParam"],
 }, total=False)
+RevisionSnapshot_AgentParam = TypedDict("RevisionSnapshot_AgentParam", {
+    "type": Required[Literal["agent"]],
+    "agent": Required["AgentParam"],
+}, total=False)
+RevisionSnapshot_AgentVariationParam = TypedDict("RevisionSnapshot_AgentVariationParam", {
+    "type": Required[Literal["agentVariation"]],
+    "agent_variation": Required["AgentVariationParam"],
+}, total=False)
+RevisionSnapshot_AgentSkillParam = TypedDict("RevisionSnapshot_AgentSkillParam", {
+    "type": Required[Literal["agentSkill"]],
+    "agent_skill": Required["AgentSkillDetailParam"],
+}, total=False)
+RevisionSnapshot_MemoryLayerParam = TypedDict("RevisionSnapshot_MemoryLayerParam", {
+    "type": Required[Literal["memoryLayer"]],
+    "memory_layer": Required["MemoryLayerParam"],
+}, total=False)
+RevisionSnapshot_MemoryEntryParam = TypedDict("RevisionSnapshot_MemoryEntryParam", {
+    "type": Required[Literal["memoryEntry"]],
+    "memory_entry": Required["MemoryEntryDetailParam"],
+}, total=False)
+RevisionSnapshot_ToolSetParam = TypedDict("RevisionSnapshot_ToolSetParam", {
+    "type": Required[Literal["toolSet"]],
+    "tool_set": Required["ToolSetParam"],
+}, total=False)
+RevisionSnapshot_ToolParam = TypedDict("RevisionSnapshot_ToolParam", {
+    "type": Required[Literal["tool"]],
+    "tool": Required["ToolParam"],
+}, total=False)
+RevisionSnapshot_ToolSetSkillParam = TypedDict("RevisionSnapshot_ToolSetSkillParam", {
+    "type": Required[Literal["toolSetSkill"]],
+    "tool_set_skill": Required["ToolSetSkillParam"],
+}, total=False)
+RevisionSnapshot_ToolSetSecretParam = TypedDict("RevisionSnapshot_ToolSetSecretParam", {
+    "type": Required[Literal["toolSetSecret"]],
+    "tool_set_secret": Required["ToolSetSecretParam"],
+}, total=False)
+RevisionSnapshot_WorkspaceSecretParam = TypedDict("RevisionSnapshot_WorkspaceSecretParam", {
+    "type": Required[Literal["workspaceSecret"]],
+    "workspace_secret": Required["WorkspaceSecretParam"],
+}, total=False)
+RevisionSnapshot_AiProviderKeyParam = TypedDict("RevisionSnapshot_AiProviderKeyParam", {
+    "type": Required[Literal["aiProviderKey"]],
+    "ai_provider_key": Required["AIProviderKeyParam"],
+}, total=False)
+RevisionSnapshot_WidgetParam = TypedDict("RevisionSnapshot_WidgetParam", {
+    "type": Required[Literal["widget"]],
+    "widget": Required["WidgetParam"],
+}, total=False)
+RevisionSnapshot_AgentPoolParam = TypedDict("RevisionSnapshot_AgentPoolParam", {
+    "type": Required[Literal["agentPool"]],
+    "agent_pool": Required["AgentPoolParam"],
+}, total=False)
+RevisionSnapshot_AgentScheduleParam = TypedDict("RevisionSnapshot_AgentScheduleParam", {
+    "type": Required[Literal["agentSchedule"]],
+    "agent_schedule": Required["AgentScheduleParam"],
+}, total=False)
+RevisionSnapshot_ModelParam = TypedDict("RevisionSnapshot_ModelParam", {
+    "type": Required[Literal["model"]],
+    "model": Required["ModelParam"],
+}, total=False)
 
 # ---- request encoders (snake_case -> wire keys) ----
 
@@ -9391,6 +10066,16 @@ def _encode_AIProviderCredential(data: Any) -> Any:
         return (lambda _v: _encode_AIProviderCredential_AwsAccessKey(_v))(data)
     return data
 
+_FIELDS_AIProviderCredentialFieldStatus: Dict[str, Any] = {
+    "name": ("name", None),
+    "sensitive": ("sensitive", None),
+    "configured": ("configured", None),
+    "value": ("value", None),
+}
+
+def _encode_AIProviderCredentialFieldStatus(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AIProviderCredentialFieldStatus, data)
+
 _FIELDS_AIProviderCredentialPatch: Dict[str, Any] = {
     "credentials": ("credentials", (lambda _v: _encode_AIProviderCredential(_v))),
     "clear_fields": ("clearFields", None),
@@ -9399,6 +10084,30 @@ _FIELDS_AIProviderCredentialPatch: Dict[str, Any] = {
 
 def _encode_AIProviderCredentialPatch(data: Any) -> Any:
     return _encode_fields(_FIELDS_AIProviderCredentialPatch, data)
+
+_FIELDS_AIProviderCredentialStatus: Dict[str, Any] = {
+    "type": ("type", None),
+    "fields": ("fields", (lambda _v: [((lambda _v: _encode_AIProviderCredentialFieldStatus(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+}
+
+def _encode_AIProviderCredentialStatus(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AIProviderCredentialStatus, data)
+
+_FIELDS_AIProviderKey: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_AIProviderKeySpec(_v))),
+}
+
+_DROP_AIProviderKey = frozenset(("info",))
+def _encode_AIProviderKey(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AIProviderKey, data, _DROP_AIProviderKey)
+
+_FIELDS_AIProviderKeyInfo: Dict[str, Any] = {
+}
+
+_DROP_AIProviderKeyInfo = frozenset(("credentialStatus", "credential_status", "disabledModelCount", "disabled_model_count", "enabledModelCount", "enabled_model_count", "isPromotional", "is_promotional", "modelManagement", "model_management",))
+def _encode_AIProviderKeyInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AIProviderKeyInfo, data, _DROP_AIProviderKeyInfo)
 
 _FIELDS_AIProviderKeySpec: Dict[str, Any] = {
     "provider": ("provider", None),
@@ -9430,6 +10139,17 @@ _FIELDS_APIKeyWorkspaceAssignment: Dict[str, Any] = {
 def _encode_APIKeyWorkspaceAssignment(data: Any) -> Any:
     return _encode_fields(_FIELDS_APIKeyWorkspaceAssignment, data)
 
+_FIELDS_AccountResourceMetadata: Dict[str, Any] = {
+    "name": ("name", None),
+    "external_id": ("externalId", None),
+    "externalId": ("externalId", None),
+    "labels": ("labels", None),
+}
+
+_DROP_AccountResourceMetadata = frozenset(("accountId", "account_id", "createdAt", "created_at", "id", "profileId", "profile_id",))
+def _encode_AccountResourceMetadata(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AccountResourceMetadata, data, _DROP_AccountResourceMetadata)
+
 def _encode_AddAgentVariationAssignmentRequest(data: Any) -> Any:
     if not isinstance(data, dict):
         return data
@@ -9444,6 +10164,33 @@ def _encode_AddAgentVariationAssignmentRequest(data: Any) -> Any:
         return (lambda _v: _encode_AddAgentVariationAssignmentRequest_AgentPoolId(_v))(data)
     return data
 
+_FIELDS_Agent: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_AgentSpec(_v))),
+}
+
+_DROP_Agent = frozenset(("info", "state",))
+def _encode_Agent(data: Any) -> Any:
+    return _encode_fields(_FIELDS_Agent, data, _DROP_Agent)
+
+_FIELDS_AgentInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_AgentInfo = frozenset(("variationCount", "variation_count",))
+def _encode_AgentInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentInfo, data, _DROP_AgentInfo)
+
+_FIELDS_AgentPool: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_AgentPoolSpec(_v))),
+}
+
+_DROP_AgentPool = frozenset(("info", "state",))
+def _encode_AgentPool(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentPool, data, _DROP_AgentPool)
+
 _FIELDS_AgentPoolAssignment: Dict[str, Any] = {
     "agent_id": ("agentId", None),
     "agentId": ("agentId", None),
@@ -9451,6 +10198,15 @@ _FIELDS_AgentPoolAssignment: Dict[str, Any] = {
 
 def _encode_AgentPoolAssignment(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentPoolAssignment, data)
+
+_FIELDS_AgentPoolInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_AgentPoolInfo = frozenset(("assignedAgents", "assigned_agents",))
+def _encode_AgentPoolInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentPoolInfo, data, _DROP_AgentPoolInfo)
 
 _FIELDS_AgentPoolSpec: Dict[str, Any] = {
     "description": ("description", None),
@@ -9471,6 +10227,24 @@ _FIELDS_AgentPoolUpdateSpec: Dict[str, Any] = {
 
 def _encode_AgentPoolUpdateSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentPoolUpdateSpec, data)
+
+_FIELDS_AgentSchedule: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_AgentScheduleSpec(_v))),
+}
+
+_DROP_AgentSchedule = frozenset(("info", "state",))
+def _encode_AgentSchedule(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentSchedule, data, _DROP_AgentSchedule)
+
+_FIELDS_AgentScheduleInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_AgentScheduleInfo = frozenset(("lastFireAt", "lastObjectiveId", "lastSkipReason", "lastSkippedAt", "last_fire_at", "last_objective_id", "last_skip_reason", "last_skipped_at", "nextFireAt", "next_fire_at", "totalFires", "total_fires",))
+def _encode_AgentScheduleInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentScheduleInfo, data, _DROP_AgentScheduleInfo)
 
 _FIELDS_AgentScheduleSpec: Dict[str, Any] = {
     "schedule": ("schedule", (lambda _v: _encode_AgentScheduleSpec_Schedule(_v))),
@@ -9497,6 +10271,24 @@ _FIELDS_AgentScheduleSpec_Schedule: Dict[str, Any] = {
 
 def _encode_AgentScheduleSpec_Schedule(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentScheduleSpec_Schedule, data)
+
+_FIELDS_AgentSkillDetail: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_AgentSkillSpec(_v))),
+}
+
+_DROP_AgentSkillDetail = frozenset(("content", "info",))
+def _encode_AgentSkillDetail(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentSkillDetail, data, _DROP_AgentSkillDetail)
+
+_FIELDS_AgentSkillInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_AgentSkillInfo = frozenset(("agent", "contentDigest", "content_digest", "sizeBytes", "size_bytes", "variationCount", "variation_count",))
+def _encode_AgentSkillInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentSkillInfo, data, _DROP_AgentSkillInfo)
 
 _FIELDS_AgentSkillSpec: Dict[str, Any] = {
     "key": ("key", None),
@@ -9527,6 +10319,27 @@ _FIELDS_AgentSpec: Dict[str, Any] = {
 
 def _encode_AgentSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentSpec, data)
+
+_FIELDS_AgentVariation: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_AgentVariationSpec(_v))),
+}
+
+_DROP_AgentVariation = frozenset(("info",))
+def _encode_AgentVariation(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentVariation, data, _DROP_AgentVariation)
+
+_FIELDS_AgentVariationInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "score": ("score", None),
+    "feedback_count": ("feedbackCount", None),
+    "feedbackCount": ("feedbackCount", None),
+}
+
+_DROP_AgentVariationInfo = frozenset(("agentPoolCount", "agent_pool_count", "assignmentMetadata", "assignment_metadata", "effectiveToolCount", "effective_tool_count", "model", "skillCount", "skill_count", "subAgentCount", "sub_agent_count", "toolCount", "toolSetCount", "tool_count", "tool_set_count",))
+def _encode_AgentVariationInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentVariationInfo, data, _DROP_AgentVariationInfo)
 
 _FIELDS_AgentVariationSpec: Dict[str, Any] = {
     "system_prompt_template": ("systemPromptTemplate", None),
@@ -9624,6 +10437,13 @@ _FIELDS_AutoModeQuestion: Dict[str, Any] = {
 
 def _encode_AutoModeQuestion(data: Any) -> Any:
     return _encode_fields(_FIELDS_AutoModeQuestion, data)
+
+_FIELDS_BareMetadata: Dict[str, Any] = {
+}
+
+_DROP_BareMetadata = frozenset(("id", "name",))
+def _encode_BareMetadata(data: Any) -> Any:
+    return _encode_fields(_FIELDS_BareMetadata, data, _DROP_BareMetadata)
 
 _FIELDS_BedrockConfig: Dict[str, Any] = {
     "region": ("region", None),
@@ -9844,6 +10664,33 @@ def _encode_MemoryEntryCreateSpec(data: Any) -> Any:
         return (lambda _v: _encode_MemoryEntryCreateSpec_UploadId(_v))(data)
     return data
 
+_FIELDS_MemoryEntryDetail: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_MemoryEntrySpec(_v))),
+    "content": ("content", None),
+}
+
+_DROP_MemoryEntryDetail = frozenset(("info",))
+def _encode_MemoryEntryDetail(data: Any) -> Any:
+    return _encode_fields(_FIELDS_MemoryEntryDetail, data, _DROP_MemoryEntryDetail)
+
+_FIELDS_MemoryEntryInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_MemoryEntryInfo = frozenset(("memoryLayer", "memory_layer",))
+def _encode_MemoryEntryInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_MemoryEntryInfo, data, _DROP_MemoryEntryInfo)
+
+_FIELDS_MemoryEntrySpec: Dict[str, Any] = {
+    "key": ("key", None),
+    "description": ("description", None),
+}
+
+def _encode_MemoryEntrySpec(data: Any) -> Any:
+    return _encode_fields(_FIELDS_MemoryEntrySpec, data)
+
 _FIELDS_MemoryEntryUpdateSpec: Dict[str, Any] = {
     "key": ("key", None),
     "description": ("description", None),
@@ -9854,6 +10701,24 @@ _FIELDS_MemoryEntryUpdateSpec: Dict[str, Any] = {
 
 def _encode_MemoryEntryUpdateSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_MemoryEntryUpdateSpec, data)
+
+_FIELDS_MemoryLayer: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_MemoryLayerSpec(_v))),
+}
+
+_DROP_MemoryLayer = frozenset(("info",))
+def _encode_MemoryLayer(data: Any) -> Any:
+    return _encode_fields(_FIELDS_MemoryLayer, data, _DROP_MemoryLayer)
+
+_FIELDS_MemoryLayerInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_MemoryLayerInfo = frozenset(("agent", "entryCount", "entry_count", "lastUsedAt", "last_used_at", "subject", "tenant",))
+def _encode_MemoryLayerInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_MemoryLayerInfo, data, _DROP_MemoryLayerInfo)
 
 _FIELDS_MemoryLayerSpec: Dict[str, Any] = {
     "description": ("description", None),
@@ -9876,6 +10741,34 @@ _FIELDS_MemoryReference: Dict[str, Any] = {
 
 def _encode_MemoryReference(data: Any) -> Any:
     return _encode_fields(_FIELDS_MemoryReference, data)
+
+_FIELDS_Model: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_ModelSpec(_v))),
+}
+
+_DROP_Model = frozenset(("basePricing", "base_pricing", "info", "pricingOverride", "pricing_override", "provenance", "state",))
+def _encode_Model(data: Any) -> Any:
+    return _encode_fields(_FIELDS_Model, data, _DROP_Model)
+
+_FIELDS_ModelBasePricing: Dict[str, Any] = {
+    "input_price_per_million_tokens": ("inputPricePerMillionTokens", None),
+    "inputPricePerMillionTokens": ("inputPricePerMillionTokens", None),
+    "output_price_per_million_tokens": ("outputPricePerMillionTokens", None),
+    "outputPricePerMillionTokens": ("outputPricePerMillionTokens", None),
+    "cached_input_price_per_million_tokens": ("cachedInputPricePerMillionTokens", None),
+    "cachedInputPricePerMillionTokens": ("cachedInputPricePerMillionTokens", None),
+}
+
+def _encode_ModelBasePricing(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ModelBasePricing, data)
+
+_FIELDS_ModelInfo: Dict[str, Any] = {
+}
+
+_DROP_ModelInfo = frozenset(("agentVariationCount", "agent_variation_count", "aiProviderKey", "ai_provider_key", "lastUsedAt", "last_used_at",))
+def _encode_ModelInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ModelInfo, data, _DROP_ModelInfo)
 
 _FIELDS_ModelPricingOverride: Dict[str, Any] = {
     "input_price_per_million_tokens": ("inputPricePerMillionTokens", None),
@@ -9973,6 +10866,23 @@ _FIELDS_OpenRouterConfig: Dict[str, Any] = {
 def _encode_OpenRouterConfig(data: Any) -> Any:
     return _encode_fields(_FIELDS_OpenRouterConfig, data)
 
+_FIELDS_Profile: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_AccountResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_ProfileSpec(_v))),
+}
+
+def _encode_Profile(data: Any) -> Any:
+    return _encode_fields(_FIELDS_Profile, data)
+
+_FIELDS_ProfileSpec: Dict[str, Any] = {
+    "email": ("email", None),
+    "name": ("name", None),
+    "type": ("type", None),
+}
+
+def _encode_ProfileSpec(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ProfileSpec, data)
+
 def _encode_RemoveAgentVariationAssignmentRequest(data: Any) -> Any:
     if not isinstance(data, dict):
         return data
@@ -9985,6 +10895,53 @@ def _encode_RemoveAgentVariationAssignmentRequest(data: Any) -> Any:
         return (lambda _v: _encode_RemoveAgentVariationAssignmentRequest_SubAgentId(_v))(data)
     if tag == "agentPoolId":
         return (lambda _v: _encode_RemoveAgentVariationAssignmentRequest_AgentPoolId(_v))(data)
+    return data
+
+_FIELDS_ResourceMetadata: Dict[str, Any] = {
+    "name": ("name", None),
+    "external_id": ("externalId", None),
+    "externalId": ("externalId", None),
+    "labels": ("labels", None),
+}
+
+_DROP_ResourceMetadata = frozenset(("accountId", "account_id", "createdAt", "created_at", "id", "profileId", "profile_id", "revision", "updatedAt", "updated_at", "workspaceId", "workspace_id",))
+def _encode_ResourceMetadata(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ResourceMetadata, data, _DROP_ResourceMetadata)
+
+def _encode_RevisionSnapshot(data: Any) -> Any:
+    if not isinstance(data, dict):
+        return data
+    tag = data.get("type")
+    if tag == "agent":
+        return (lambda _v: _encode_RevisionSnapshot_Agent(_v))(data)
+    if tag == "agentVariation":
+        return (lambda _v: _encode_RevisionSnapshot_AgentVariation(_v))(data)
+    if tag == "agentSkill":
+        return (lambda _v: _encode_RevisionSnapshot_AgentSkill(_v))(data)
+    if tag == "memoryLayer":
+        return (lambda _v: _encode_RevisionSnapshot_MemoryLayer(_v))(data)
+    if tag == "memoryEntry":
+        return (lambda _v: _encode_RevisionSnapshot_MemoryEntry(_v))(data)
+    if tag == "toolSet":
+        return (lambda _v: _encode_RevisionSnapshot_ToolSet(_v))(data)
+    if tag == "tool":
+        return (lambda _v: _encode_RevisionSnapshot_Tool(_v))(data)
+    if tag == "toolSetSkill":
+        return (lambda _v: _encode_RevisionSnapshot_ToolSetSkill(_v))(data)
+    if tag == "toolSetSecret":
+        return (lambda _v: _encode_RevisionSnapshot_ToolSetSecret(_v))(data)
+    if tag == "workspaceSecret":
+        return (lambda _v: _encode_RevisionSnapshot_WorkspaceSecret(_v))(data)
+    if tag == "aiProviderKey":
+        return (lambda _v: _encode_RevisionSnapshot_AiProviderKey(_v))(data)
+    if tag == "widget":
+        return (lambda _v: _encode_RevisionSnapshot_Widget(_v))(data)
+    if tag == "agentPool":
+        return (lambda _v: _encode_RevisionSnapshot_AgentPool(_v))(data)
+    if tag == "agentSchedule":
+        return (lambda _v: _encode_RevisionSnapshot_AgentSchedule(_v))(data)
+    if tag == "model":
+        return (lambda _v: _encode_RevisionSnapshot_Model(_v))(data)
     return data
 
 _FIELDS_Schedule_Calendar: Dict[str, Any] = {
@@ -10065,6 +11022,21 @@ _FIELDS_SkillFrontmatter: Dict[str, Any] = {
 def _encode_SkillFrontmatter(data: Any) -> Any:
     return _encode_fields(_FIELDS_SkillFrontmatter, data)
 
+_FIELDS_SkillResource: Dict[str, Any] = {
+}
+
+_DROP_SkillResource = frozenset(("digest", "sizeBytes", "size_bytes", "uri",))
+def _encode_SkillResource(data: Any) -> Any:
+    return _encode_fields(_FIELDS_SkillResource, data, _DROP_SkillResource)
+
+_FIELDS_Source_Rule: Dict[str, Any] = {
+    "id": ("id", None),
+    "name": ("name", None),
+}
+
+def _encode_Source_Rule(data: Any) -> Any:
+    return _encode_fields(_FIELDS_Source_Rule, data)
+
 _FIELDS_SubjectAssertion: Dict[str, Any] = {
     "id": ("id", None),
     "name": ("name", None),
@@ -10072,6 +11044,13 @@ _FIELDS_SubjectAssertion: Dict[str, Any] = {
 
 def _encode_SubjectAssertion(data: Any) -> Any:
     return _encode_fields(_FIELDS_SubjectAssertion, data)
+
+_FIELDS_SubjectReference: Dict[str, Any] = {
+}
+
+_DROP_SubjectReference = frozenset(("externalId", "external_id", "id", "name",))
+def _encode_SubjectReference(data: Any) -> Any:
+    return _encode_fields(_FIELDS_SubjectReference, data, _DROP_SubjectReference)
 
 _FIELDS_SwapModelOnVariationsRequest_ModelSwap: Dict[str, Any] = {
     "current_model_id": ("currentModelId", None),
@@ -10093,6 +11072,22 @@ _FIELDS_TenantAssertion: Dict[str, Any] = {
 def _encode_TenantAssertion(data: Any) -> Any:
     return _encode_fields(_FIELDS_TenantAssertion, data)
 
+_FIELDS_TenantReference: Dict[str, Any] = {
+}
+
+_DROP_TenantReference = frozenset(("externalId", "external_id", "id", "name",))
+def _encode_TenantReference(data: Any) -> Any:
+    return _encode_fields(_FIELDS_TenantReference, data, _DROP_TenantReference)
+
+_FIELDS_Tool: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_ToolSpec(_v))),
+}
+
+_DROP_Tool = frozenset(("info", "state",))
+def _encode_Tool(data: Any) -> Any:
+    return _encode_fields(_FIELDS_Tool, data, _DROP_Tool)
+
 _FIELDS_ToolActions: Dict[str, Any] = {
     "parameter_actions": ("parameterActions", (lambda _v: [((lambda _v: _encode_ToolParameterAction(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
     "parameterActions": ("parameterActions", (lambda _v: [((lambda _v: _encode_ToolParameterAction(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
@@ -10106,6 +11101,87 @@ _FIELDS_ToolActions: Dict[str, Any] = {
 
 def _encode_ToolActions(data: Any) -> Any:
     return _encode_fields(_FIELDS_ToolActions, data)
+
+_FIELDS_ToolEffective: Dict[str, Any] = {
+    "parameters": ("parameters", None),
+    "parameter_actions": ("parameterActions", (lambda _v: [((lambda _v: _encode_ToolEffective_ParameterAction(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "parameterActions": ("parameterActions", (lambda _v: [((lambda _v: _encode_ToolEffective_ParameterAction(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "result_actions": ("resultActions", (lambda _v: [((lambda _v: _encode_ToolEffective_ResultAction(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "resultActions": ("resultActions", (lambda _v: [((lambda _v: _encode_ToolEffective_ResultAction(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "auto_mode": ("autoMode", (lambda _v: _encode_ToolEffective_AutoMode(_v))),
+    "autoMode": ("autoMode", (lambda _v: _encode_ToolEffective_AutoMode(_v))),
+    "widget_argument_exposure": ("widgetArgumentExposure", (lambda _v: _encode_ToolEffective_WidgetArgumentExposure(_v))),
+    "widgetArgumentExposure": ("widgetArgumentExposure", (lambda _v: _encode_ToolEffective_WidgetArgumentExposure(_v))),
+    "requires_approval": ("requiresApproval", None),
+    "requiresApproval": ("requiresApproval", None),
+    "rule_errors": ("ruleErrors", (lambda _v: [((lambda _v: _encode_ToolEffective_RuleError(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "ruleErrors": ("ruleErrors", (lambda _v: [((lambda _v: _encode_ToolEffective_RuleError(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+}
+
+def _encode_ToolEffective(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolEffective, data)
+
+_FIELDS_ToolEffective_AutoMode: Dict[str, Any] = {
+    "config": ("config", (lambda _v: _encode_AutoModeConfig(_v))),
+    "source": ("source", (lambda _v: _encode_ToolEffective_Source(_v))),
+}
+
+def _encode_ToolEffective_AutoMode(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolEffective_AutoMode, data)
+
+_FIELDS_ToolEffective_ParameterAction: Dict[str, Any] = {
+    "action": ("action", (lambda _v: _encode_ToolParameterAction(_v))),
+    "source": ("source", (lambda _v: _encode_ToolEffective_Source(_v))),
+}
+
+def _encode_ToolEffective_ParameterAction(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolEffective_ParameterAction, data)
+
+_FIELDS_ToolEffective_ResultAction: Dict[str, Any] = {
+    "action": ("action", (lambda _v: _encode_ToolResultAction(_v))),
+    "source": ("source", (lambda _v: _encode_ToolEffective_Source(_v))),
+}
+
+def _encode_ToolEffective_ResultAction(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolEffective_ResultAction, data)
+
+_FIELDS_ToolEffective_RuleError: Dict[str, Any] = {
+    "rule": ("rule", (lambda _v: _encode_Source_Rule(_v))),
+    "message": ("message", None),
+    "applied": ("applied", None),
+}
+
+def _encode_ToolEffective_RuleError(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolEffective_RuleError, data)
+
+def _encode_ToolEffective_Source(data: Any) -> Any:
+    if not isinstance(data, dict):
+        return data
+    tag = data.get("type")
+    if tag == "rule":
+        return (lambda _v: _encode_ToolEffective_Source_Rule(_v))(data)
+    if tag == "tool":
+        return (lambda _v: _encode_ToolEffective_Source_Tool(_v))(data)
+    return data
+
+_FIELDS_ToolEffective_WidgetArgumentExposure: Dict[str, Any] = {
+    "enabled": ("enabled", None),
+    "source": ("source", (lambda _v: _encode_ToolEffective_Source(_v))),
+}
+
+def _encode_ToolEffective_WidgetArgumentExposure(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolEffective_WidgetArgumentExposure, data)
+
+_FIELDS_ToolInfo: Dict[str, Any] = {
+    "tool_set": ("toolSet", (lambda _v: _encode_ResourceMetadata(_v))),
+    "toolSet": ("toolSet", (lambda _v: _encode_ResourceMetadata(_v))),
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_ToolInfo = frozenset(("effective", "signature",))
+def _encode_ToolInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolInfo, data, _DROP_ToolInfo)
 
 def _encode_ToolParameterAction(data: Any) -> Any:
     if not isinstance(data, dict):
@@ -10165,6 +11241,15 @@ _FIELDS_ToolResultAction_Transform: Dict[str, Any] = {
 
 def _encode_ToolResultAction_Transform(data: Any) -> Any:
     return _encode_fields(_FIELDS_ToolResultAction_Transform, data)
+
+_FIELDS_ToolSet: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_ToolSetSpec(_v))),
+}
+
+_DROP_ToolSet = frozenset(("clientToolsAgentId", "client_tools_agent_id", "info", "state",))
+def _encode_ToolSet(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolSet, data, _DROP_ToolSet)
 
 def _encode_ToolSetAdapter(data: Any) -> Any:
     if not isinstance(data, dict):
@@ -10280,12 +11365,68 @@ _FIELDS_ToolSetAdapter_ToolFilter: Dict[str, Any] = {
 def _encode_ToolSetAdapter_ToolFilter(data: Any) -> Any:
     return _encode_fields(_FIELDS_ToolSetAdapter_ToolFilter, data)
 
+_FIELDS_ToolSetInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "available_tools": ("availableTools", None),
+    "availableTools": ("availableTools", None),
+    "omitted_tools": ("omittedTools", None),
+    "omittedTools": ("omittedTools", None),
+}
+
+_DROP_ToolSetInfo = frozenset(("agentCount", "agent_count", "consecutiveFailureCount", "consecutive_failure_count", "lastSync", "lastSyncError", "last_sync", "last_sync_error", "syncDisabled", "sync_disabled", "toolCount", "tool_count",))
+def _encode_ToolSetInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolSetInfo, data, _DROP_ToolSetInfo)
+
+_FIELDS_ToolSetSecret: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_ToolSetSecretSpec(_v))),
+}
+
+_DROP_ToolSetSecret = frozenset(("info",))
+def _encode_ToolSetSecret(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolSetSecret, data, _DROP_ToolSetSecret)
+
+_FIELDS_ToolSetSecretInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_ToolSetSecretInfo = frozenset(("lastUsedAt", "last_used_at",))
+def _encode_ToolSetSecretInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolSetSecretInfo, data, _DROP_ToolSetSecretInfo)
+
 _FIELDS_ToolSetSecretSpec: Dict[str, Any] = {
     "value": ("value", None),
 }
 
 def _encode_ToolSetSecretSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_ToolSetSecretSpec, data)
+
+_FIELDS_ToolSetSkill: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_ToolSetSkillSpec(_v))),
+}
+
+_DROP_ToolSetSkill = frozenset(("info", "state",))
+def _encode_ToolSetSkill(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolSetSkill, data, _DROP_ToolSetSkill)
+
+_FIELDS_ToolSetSkillInfo: Dict[str, Any] = {
+    "tool_set": ("toolSet", (lambda _v: _encode_ResourceMetadata(_v))),
+    "toolSet": ("toolSet", (lambda _v: _encode_ResourceMetadata(_v))),
+}
+
+_DROP_ToolSetSkillInfo = frozenset(("contentDigest", "content_digest", "createdAt", "created_at", "signature", "sizeBytes", "size_bytes",))
+def _encode_ToolSetSkillInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolSetSkillInfo, data, _DROP_ToolSetSkillInfo)
+
+_FIELDS_ToolSetSkillSpec: Dict[str, Any] = {
+}
+
+_DROP_ToolSetSkillSpec = frozenset(("description", "frontmatter", "resources", "uri",))
+def _encode_ToolSetSkillSpec(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolSetSkillSpec, data, _DROP_ToolSetSkillSpec)
 
 _FIELDS_ToolSetSpec: Dict[str, Any] = {
     "description": ("description", None),
@@ -10409,6 +11550,24 @@ _FIELDS_VertexConfig: Dict[str, Any] = {
 def _encode_VertexConfig(data: Any) -> Any:
     return _encode_fields(_FIELDS_VertexConfig, data)
 
+_FIELDS_Widget: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_WidgetSpec(_v))),
+}
+
+_DROP_Widget = frozenset(("info", "state",))
+def _encode_Widget(data: Any) -> Any:
+    return _encode_fields(_FIELDS_Widget, data, _DROP_Widget)
+
+_FIELDS_WidgetInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_WidgetInfo = frozenset(("agent", "dnsLabel", "dns_label", "host",))
+def _encode_WidgetInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_WidgetInfo, data, _DROP_WidgetInfo)
+
 _FIELDS_WidgetSessionSpec: Dict[str, Any] = {
     "widget_id": ("widgetId", None),
     "widgetId": ("widgetId", None),
@@ -10437,6 +11596,24 @@ _FIELDS_WidgetSpec: Dict[str, Any] = {
 
 def _encode_WidgetSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_WidgetSpec, data)
+
+_FIELDS_WorkspaceSecret: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_WorkspaceSecretSpec(_v))),
+}
+
+_DROP_WorkspaceSecret = frozenset(("info",))
+def _encode_WorkspaceSecret(data: Any) -> Any:
+    return _encode_fields(_FIELDS_WorkspaceSecret, data, _DROP_WorkspaceSecret)
+
+_FIELDS_WorkspaceSecretInfo: Dict[str, Any] = {
+    "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
+    "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
+}
+
+_DROP_WorkspaceSecretInfo = frozenset(("lastUsedAt", "last_used_at",))
+def _encode_WorkspaceSecretInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_WorkspaceSecretInfo, data, _DROP_WorkspaceSecretInfo)
 
 _FIELDS_WorkspaceSecretSpec: Dict[str, Any] = {
     "value": ("value", None),
@@ -10658,6 +11835,22 @@ _FIELDS_ToolResultAction_TransformVariant: Dict[str, Any] = {
 
 def _encode_ToolResultAction_TransformVariant(data: Any) -> Any:
     return _encode_fields(_FIELDS_ToolResultAction_TransformVariant, data)
+
+_FIELDS_ToolEffective_Source_Rule: Dict[str, Any] = {
+    "type": ("type", None),
+    "rule": ("rule", (lambda _v: _encode_Source_Rule(_v))),
+}
+
+def _encode_ToolEffective_Source_Rule(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolEffective_Source_Rule, data)
+
+_FIELDS_ToolEffective_Source_Tool: Dict[str, Any] = {
+    "type": ("type", None),
+    "tool": ("tool", None),
+}
+
+def _encode_ToolEffective_Source_Tool(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ToolEffective_Source_Tool, data)
 
 _FIELDS_ToolSpec_Config_Http: Dict[str, Any] = {
     "type": ("type", None),
@@ -10959,4 +12152,135 @@ _FIELDS_ModelSpec_Capability_Streaming: Dict[str, Any] = {
 
 def _encode_ModelSpec_Capability_Streaming(data: Any) -> Any:
     return _encode_fields(_FIELDS_ModelSpec_Capability_Streaming, data)
+
+_FIELDS_RevisionSnapshot_Agent: Dict[str, Any] = {
+    "type": ("type", None),
+    "agent": ("agent", (lambda _v: _encode_Agent(_v))),
+}
+
+def _encode_RevisionSnapshot_Agent(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_Agent, data)
+
+_FIELDS_RevisionSnapshot_AgentVariation: Dict[str, Any] = {
+    "type": ("type", None),
+    "agent_variation": ("agentVariation", (lambda _v: _encode_AgentVariation(_v))),
+    "agentVariation": ("agentVariation", (lambda _v: _encode_AgentVariation(_v))),
+}
+
+def _encode_RevisionSnapshot_AgentVariation(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_AgentVariation, data)
+
+_FIELDS_RevisionSnapshot_AgentSkill: Dict[str, Any] = {
+    "type": ("type", None),
+    "agent_skill": ("agentSkill", (lambda _v: _encode_AgentSkillDetail(_v))),
+    "agentSkill": ("agentSkill", (lambda _v: _encode_AgentSkillDetail(_v))),
+}
+
+def _encode_RevisionSnapshot_AgentSkill(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_AgentSkill, data)
+
+_FIELDS_RevisionSnapshot_MemoryLayer: Dict[str, Any] = {
+    "type": ("type", None),
+    "memory_layer": ("memoryLayer", (lambda _v: _encode_MemoryLayer(_v))),
+    "memoryLayer": ("memoryLayer", (lambda _v: _encode_MemoryLayer(_v))),
+}
+
+def _encode_RevisionSnapshot_MemoryLayer(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_MemoryLayer, data)
+
+_FIELDS_RevisionSnapshot_MemoryEntry: Dict[str, Any] = {
+    "type": ("type", None),
+    "memory_entry": ("memoryEntry", (lambda _v: _encode_MemoryEntryDetail(_v))),
+    "memoryEntry": ("memoryEntry", (lambda _v: _encode_MemoryEntryDetail(_v))),
+}
+
+def _encode_RevisionSnapshot_MemoryEntry(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_MemoryEntry, data)
+
+_FIELDS_RevisionSnapshot_ToolSet: Dict[str, Any] = {
+    "type": ("type", None),
+    "tool_set": ("toolSet", (lambda _v: _encode_ToolSet(_v))),
+    "toolSet": ("toolSet", (lambda _v: _encode_ToolSet(_v))),
+}
+
+def _encode_RevisionSnapshot_ToolSet(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_ToolSet, data)
+
+_FIELDS_RevisionSnapshot_Tool: Dict[str, Any] = {
+    "type": ("type", None),
+    "tool": ("tool", (lambda _v: _encode_Tool(_v))),
+}
+
+def _encode_RevisionSnapshot_Tool(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_Tool, data)
+
+_FIELDS_RevisionSnapshot_ToolSetSkill: Dict[str, Any] = {
+    "type": ("type", None),
+    "tool_set_skill": ("toolSetSkill", (lambda _v: _encode_ToolSetSkill(_v))),
+    "toolSetSkill": ("toolSetSkill", (lambda _v: _encode_ToolSetSkill(_v))),
+}
+
+def _encode_RevisionSnapshot_ToolSetSkill(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_ToolSetSkill, data)
+
+_FIELDS_RevisionSnapshot_ToolSetSecret: Dict[str, Any] = {
+    "type": ("type", None),
+    "tool_set_secret": ("toolSetSecret", (lambda _v: _encode_ToolSetSecret(_v))),
+    "toolSetSecret": ("toolSetSecret", (lambda _v: _encode_ToolSetSecret(_v))),
+}
+
+def _encode_RevisionSnapshot_ToolSetSecret(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_ToolSetSecret, data)
+
+_FIELDS_RevisionSnapshot_WorkspaceSecret: Dict[str, Any] = {
+    "type": ("type", None),
+    "workspace_secret": ("workspaceSecret", (lambda _v: _encode_WorkspaceSecret(_v))),
+    "workspaceSecret": ("workspaceSecret", (lambda _v: _encode_WorkspaceSecret(_v))),
+}
+
+def _encode_RevisionSnapshot_WorkspaceSecret(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_WorkspaceSecret, data)
+
+_FIELDS_RevisionSnapshot_AiProviderKey: Dict[str, Any] = {
+    "type": ("type", None),
+    "ai_provider_key": ("aiProviderKey", (lambda _v: _encode_AIProviderKey(_v))),
+    "aiProviderKey": ("aiProviderKey", (lambda _v: _encode_AIProviderKey(_v))),
+}
+
+def _encode_RevisionSnapshot_AiProviderKey(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_AiProviderKey, data)
+
+_FIELDS_RevisionSnapshot_Widget: Dict[str, Any] = {
+    "type": ("type", None),
+    "widget": ("widget", (lambda _v: _encode_Widget(_v))),
+}
+
+def _encode_RevisionSnapshot_Widget(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_Widget, data)
+
+_FIELDS_RevisionSnapshot_AgentPool: Dict[str, Any] = {
+    "type": ("type", None),
+    "agent_pool": ("agentPool", (lambda _v: _encode_AgentPool(_v))),
+    "agentPool": ("agentPool", (lambda _v: _encode_AgentPool(_v))),
+}
+
+def _encode_RevisionSnapshot_AgentPool(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_AgentPool, data)
+
+_FIELDS_RevisionSnapshot_AgentSchedule: Dict[str, Any] = {
+    "type": ("type", None),
+    "agent_schedule": ("agentSchedule", (lambda _v: _encode_AgentSchedule(_v))),
+    "agentSchedule": ("agentSchedule", (lambda _v: _encode_AgentSchedule(_v))),
+}
+
+def _encode_RevisionSnapshot_AgentSchedule(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_AgentSchedule, data)
+
+_FIELDS_RevisionSnapshot_Model: Dict[str, Any] = {
+    "type": ("type", None),
+    "model": ("model", (lambda _v: _encode_Model(_v))),
+}
+
+def _encode_RevisionSnapshot_Model(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_Model, data)
 

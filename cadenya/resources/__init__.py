@@ -15,6 +15,7 @@ from .models import Models
 from .memory_layers import MemoryLayers
 from .memory_entries import MemoryEntries
 from .objectives import Objectives
+from .revisions import Revisions
 from .tool_search import ToolSearch
 from .tenants import Tenants
 from .tool_sets import ToolSets
