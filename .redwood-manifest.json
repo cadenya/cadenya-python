@@ -22,6 +22,7 @@
   "cadenya/resources/models.py",
   "cadenya/resources/objectives.py",
   "cadenya/resources/profiles.py",
+  "cadenya/resources/revisions.py",
   "cadenya/resources/tenants.py",
   "cadenya/resources/tool_search.py",
   "cadenya/resources/tool_set_rules.py",

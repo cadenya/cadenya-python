@@ -665,6 +665,39 @@ Create an objective and stream its events
 client.objectives.create_and_stream(*, workspace_id=None, agent_id, variation_id=None, metadata, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, include_deltas=None, last_event_id=None) -> Stream[CreateAndStreamObjectiveResponse]
 ```
 
+## client.revisions
+
+List revisions
+
+```python
+client.revisions.list(*, workspace_id=None, limit=None, cursor=None, resource_type=None, resource_id=None, profile_id=None, action=None, state=None, created_after=None, created_before=None, owner_id=None, sort_order=None) -> SyncPage[Revision]
+```
+Propose a change
+
+```python
+client.revisions.create(*, workspace_id=None, resource_id, parent_id=None, description=None, snapshot) -> RevisionDetail
+```
+Get a revision by ID
+
+```python
+client.revisions.retrieve(id: str, *, workspace_id=None, include_base=None) -> RevisionDetail
+```
+Approve a proposed revision
+
+```python
+client.revisions.approve(id: str, *, workspace_id=None, validate_only=None) -> RevisionDetail
+```
+Reject a proposed revision
+
+```python
+client.revisions.reject(id: str, *, workspace_id=None) -> Revision
+```
+Restore a revision
+
+```python
+client.revisions.restore(id: str, *, workspace_id=None, validate_only=None) -> RevisionDetail
+```
+
 ## client.tool_search
 
 Search for tools or tool sets
