@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/cadenya/cadenya-python/compare/v1.12.0...v1.13.0) (2026-12-12)
+
+
+### Features
+
+* revisions: history, restore and proposed changes ([#43](https://github.com/cadenya/cadenya-python/issues/43)) ([3bc4bc6](https://github.com/cadenya/cadenya-python/commit/3bc4bc6da004da3643219aaf92050938310b8eff))
+
 ## [1.12.0](https://github.com/cadenya/cadenya-python/compare/v1.11.0...v1.12.0) (2026-12-11)
 
 
