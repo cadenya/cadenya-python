@@ -263,12 +263,16 @@ class AccountInfo:
 
     webhook_events_hmac_secret: str
     challenge_token: str
+    signing_issuer: str
+    jwks_url: str
 
     @staticmethod
     def _from_json(data: Any) -> "AccountInfo":
         return AccountInfo(
             webhook_events_hmac_secret=_req(data, "AccountInfo", "webhookEventsHmacSecret"),
             challenge_token=_req(data, "AccountInfo", "challengeToken"),
+            signing_issuer=_req(data, "AccountInfo", "signingIssuer"),
+            jwks_url=_req(data, "AccountInfo", "jwksUrl"),
         )
 
 
@@ -1244,6 +1248,17 @@ class Capability_TopP:
 
 
 @dataclass
+class ClearRemoteSecretCacheResponse:
+    """Response to clearing the remote secret cache. It has no fields; a named  message leaves room for some later without breaking clients."""
+
+    pass
+
+    @staticmethod
+    def _from_json(data: Any) -> "ClearRemoteSecretCacheResponse":
+        return ClearRemoteSecretCacheResponse()
+
+
+@dataclass
 class ClientToolDefinition:
     """A tool defined by the caller when an objective is created and executed by  the caller. Cadenya stores it as a bare tool in the agent's client tools  tool set and hands each call back over the event stream (a ToolCalled  event with the call waiting for content); the caller reports the result  with SetToolCallContent. Only the client tools sent with a create request  are loaded into that objective."""
 
@@ -1797,6 +1812,7 @@ class CreateObjectiveRequest_Secret:
     name: Optional[str] = None
     value: Optional[str] = None
     sub_agent_inheritance: Optional[CreateObjectiveRequestSecretSubAgentInheritance] = None
+    remote: Optional[RemoteSecretSource] = None
 
     @staticmethod
     def _from_json(data: Any) -> "CreateObjectiveRequest_Secret":
@@ -1804,6 +1820,7 @@ class CreateObjectiveRequest_Secret:
             name=data.get("name"),
             value=data.get("value"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
+            remote=None if data.get("remote") is None else RemoteSecretSource._from_json(data.get("remote")),
         )
 
 
@@ -2000,11 +2017,12 @@ CreateWidgetSessionRequestSecretSubAgentInheritance = Literal["SUB_AGENT_INHERIT
 
 @dataclass
 class CreateWidgetSessionRequest_Secret:
-    """Secret is a named credential attached to the session — typically a token  the customer's backend minted for the visitor, so the agent acts against  their API as that subject. Values are captured at the boundary, encrypted  at rest, appended to every conversation the session creates (re-synced on  each turn), and never returned by any API. Session secrets take  precedence over workspace and tool-set secrets of the same name."""
+    """Secret is a named credential attached to the session — typically a token  the customer's backend minted for the visitor, so the agent acts against  their API as that subject. Values are captured at the boundary and  encrypted at rest; a remote secret keeps only its URL. Secrets are  appended to every conversation the session creates (re-synced on each  turn), and a value is never returned by any API. Session secrets take  precedence over workspace and tool-set secrets of the same name."""
 
     name: Optional[str] = None
     value: Optional[str] = None
     sub_agent_inheritance: Optional[CreateWidgetSessionRequestSecretSubAgentInheritance] = None
+    remote: Optional[RemoteSecretSource] = None
 
     @staticmethod
     def _from_json(data: Any) -> "CreateWidgetSessionRequest_Secret":
@@ -2012,6 +2030,7 @@ class CreateWidgetSessionRequest_Secret:
             name=data.get("name"),
             value=data.get("value"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
+            remote=None if data.get("remote") is None else RemoteSecretSource._from_json(data.get("remote")),
         )
 
 
@@ -3994,12 +4013,14 @@ ObjectiveSecretSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_
 class Objective_Secret:
     name: str
     sub_agent_inheritance: Optional[ObjectiveSecretSubAgentInheritance] = None
+    remote: Optional[RemoteSecretSource] = None
 
     @staticmethod
     def _from_json(data: Any) -> "Objective_Secret":
         return Objective_Secret(
             name=_req(data, "Objective_Secret", "name"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
+            remote=None if data.get("remote") is None else RemoteSecretSource._from_json(data.get("remote")),
         )
 
 
@@ -4256,6 +4277,19 @@ class RejectRevisionRequest:
 
 
 @dataclass
+class RemoteSecretSource:
+    """RemoteSecretSource backs a secret with an endpoint you host instead of a  stored value. When a template references the secret, Cadenya sends a signed  RemoteSecretRequest to `url` and uses the value in your  RemoteSecretResponse."""
+
+    url: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretSource":
+        return RemoteSecretSource(
+            url=_req(data, "RemoteSecretSource", "url"),
+        )
+
+
+@dataclass
 class RemoveAPIKeyWorkspaceRequest:
     workspace_id: str
     id: Optional[str] = None
@@ -4329,12 +4363,14 @@ class ResolvedSecret:
 
     key: str
     source: ResolvedSecretSource
+    remote: Optional[bool] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ResolvedSecret":
         return ResolvedSecret(
             key=_req(data, "ResolvedSecret", "key"),
             source=_req(data, "ResolvedSecret", "source"),
+            remote=data.get("remote"),
         )
 
 
@@ -6011,11 +6047,13 @@ class ToolSetSecretInfo:
 @dataclass
 class ToolSetSecretSpec:
     value: Optional[str] = None
+    remote: Optional[RemoteSecretSource] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ToolSetSecretSpec":
         return ToolSetSecretSpec(
             value=data.get("value"),
+            remote=None if data.get("remote") is None else RemoteSecretSource._from_json(data.get("remote")),
         )
 
 ToolSetSkillState = Literal["STATE_UNSPECIFIED", "STATE_AVAILABLE", "STATE_OMITTED", "STATE_ARCHIVED"]
@@ -6118,12 +6156,14 @@ class ToolSetSpec_Secret:
 
     name: str
     value: Optional[str] = None
+    remote: Optional[RemoteSecretSource] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ToolSetSpec_Secret":
         return ToolSetSpec_Secret(
             name=_req(data, "ToolSetSpec_Secret", "name"),
             value=data.get("value"),
+            remote=None if data.get("remote") is None else RemoteSecretSource._from_json(data.get("remote")),
         )
 
 
@@ -7123,16 +7163,18 @@ WidgetSessionSecretSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "
 
 @dataclass
 class WidgetSession_Secret:
-    """Secret is the name-only echo of a secret attached to the session. Values  are never returned."""
+    """Secret is the echo of a secret attached to the session: its name, how far  it is passed on, and its URL when it is remote. Values are never returned."""
 
     name: str
     sub_agent_inheritance: Optional[WidgetSessionSecretSubAgentInheritance] = None
+    remote: Optional[RemoteSecretSource] = None
 
     @staticmethod
     def _from_json(data: Any) -> "WidgetSession_Secret":
         return WidgetSession_Secret(
             name=_req(data, "WidgetSession_Secret", "name"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
+            remote=None if data.get("remote") is None else RemoteSecretSource._from_json(data.get("remote")),
         )
 
 
@@ -7245,11 +7287,13 @@ class WorkspaceSecretInfo:
 @dataclass
 class WorkspaceSecretSpec:
     value: Optional[str] = None
+    remote: Optional[RemoteSecretSource] = None
 
     @staticmethod
     def _from_json(data: Any) -> "WorkspaceSecretSpec":
         return WorkspaceSecretSpec(
             value=data.get("value"),
+            remote=None if data.get("remote") is None else RemoteSecretSource._from_json(data.get("remote")),
         )
 
 
@@ -7301,6 +7345,83 @@ class ObjectiveEventWebhookData:
             type=_req(data, "ObjectiveEventWebhookData", "type"),
             timestamp=None if _req(data, "ObjectiveEventWebhookData", "timestamp") is None else parse_datetime(_req(data, "ObjectiveEventWebhookData", "timestamp")),
             data=None if _req(data, "ObjectiveEventWebhookData", "data") is None else ObjectiveEventWebhookDataData._from_json(_req(data, "ObjectiveEventWebhookData", "data")),
+        )
+
+RemoteSecretRequest = Union["RemoteSecretRequest_Objective", "RemoteSecretRequest_ToolSet"]
+
+
+def _decode_RemoteSecretRequest(data: Any) -> Any:
+    if data is None:
+        return None
+    tag = data.get("type")
+    if not tag:
+        return None
+    if tag == "objective":
+        return RemoteSecretRequest_Objective._from_json(data)
+    if tag == "toolSet":
+        return RemoteSecretRequest_ToolSet._from_json(data)
+    raise ValueError(f"RemoteSecretRequest: unknown type {tag!r}")
+
+
+@dataclass
+class RemoteSecretRequest_Secret:
+    """Secret identifies the secret being resolved."""
+
+    key: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretRequest_Secret":
+        return RemoteSecretRequest_Secret(
+            key=_req(data, "RemoteSecretRequest_Secret", "key"),
+        )
+
+
+@dataclass
+class RemoteSecretRequest_ObjectiveContext:
+    """The secret is being resolved for a tool set inside an objective."""
+
+    metadata: OperationMetadata
+    tool_set: ResourceMetadata
+    tenant: Optional[ResourceMetadata] = None
+    subject: Optional[ResourceMetadata] = None
+    tool: Optional[ResourceMetadata] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretRequest_ObjectiveContext":
+        return RemoteSecretRequest_ObjectiveContext(
+            metadata=None if _req(data, "RemoteSecretRequest_ObjectiveContext", "metadata") is None else OperationMetadata._from_json(_req(data, "RemoteSecretRequest_ObjectiveContext", "metadata")),
+            tenant=None if data.get("tenant") is None else ResourceMetadata._from_json(data.get("tenant")),
+            subject=None if data.get("subject") is None else ResourceMetadata._from_json(data.get("subject")),
+            tool_set=None if _req(data, "RemoteSecretRequest_ObjectiveContext", "toolSet") is None else ResourceMetadata._from_json(_req(data, "RemoteSecretRequest_ObjectiveContext", "toolSet")),
+            tool=None if data.get("tool") is None else ResourceMetadata._from_json(data.get("tool")),
+        )
+
+
+@dataclass
+class RemoteSecretRequest_ToolSetContext:
+    """The secret is being resolved for a tool set outside any objective, such  as a tool sync, a preview, or validation on create or update."""
+
+    metadata: ResourceMetadata
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretRequest_ToolSetContext":
+        return RemoteSecretRequest_ToolSetContext(
+            metadata=None if _req(data, "RemoteSecretRequest_ToolSetContext", "metadata") is None else ResourceMetadata._from_json(_req(data, "RemoteSecretRequest_ToolSetContext", "metadata")),
+        )
+
+
+@dataclass
+class RemoteSecretResponse:
+    """RemoteSecretResponse is the JSON body your endpoint returns with HTTP 200.  Unknown fields are ignored. The body may be at most 64 KiB."""
+
+    value: str
+    cache_ttl: Optional[int] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretResponse":
+        return RemoteSecretResponse(
+            value=_req(data, "RemoteSecretResponse", "value"),
+            cache_ttl=data.get("cacheTtl"),
         )
 
 
@@ -7392,6 +7513,40 @@ class ObjectiveToolCallResult_ContentBlock_Audio:
         return ObjectiveToolCallResult_ContentBlock_Audio(
             type=_req(data, "ObjectiveToolCallResult_ContentBlock_Audio", "type"),
             audio=None if _req(data, "ObjectiveToolCallResult_ContentBlock_Audio", "audio") is None else ObjectiveToolCallResult_AudioBlock._from_json(_req(data, "ObjectiveToolCallResult_ContentBlock_Audio", "audio")),
+        )
+
+
+@dataclass
+class RemoteSecretRequest_Objective:
+    type: Literal["objective"]
+    objective: RemoteSecretRequest_ObjectiveContext
+    secret: RemoteSecretRequest_Secret
+    validating: bool
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretRequest_Objective":
+        return RemoteSecretRequest_Objective(
+            type=_req(data, "RemoteSecretRequest_Objective", "type"),
+            objective=None if _req(data, "RemoteSecretRequest_Objective", "objective") is None else RemoteSecretRequest_ObjectiveContext._from_json(_req(data, "RemoteSecretRequest_Objective", "objective")),
+            secret=None if _req(data, "RemoteSecretRequest_Objective", "secret") is None else RemoteSecretRequest_Secret._from_json(_req(data, "RemoteSecretRequest_Objective", "secret")),
+            validating=_req(data, "RemoteSecretRequest_Objective", "validating"),
+        )
+
+
+@dataclass
+class RemoteSecretRequest_ToolSet:
+    type: Literal["toolSet"]
+    tool_set: RemoteSecretRequest_ToolSetContext
+    secret: RemoteSecretRequest_Secret
+    validating: bool
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretRequest_ToolSet":
+        return RemoteSecretRequest_ToolSet(
+            type=_req(data, "RemoteSecretRequest_ToolSet", "type"),
+            tool_set=None if _req(data, "RemoteSecretRequest_ToolSet", "toolSet") is None else RemoteSecretRequest_ToolSetContext._from_json(_req(data, "RemoteSecretRequest_ToolSet", "toolSet")),
+            secret=None if _req(data, "RemoteSecretRequest_ToolSet", "secret") is None else RemoteSecretRequest_Secret._from_json(_req(data, "RemoteSecretRequest_ToolSet", "secret")),
+            validating=_req(data, "RemoteSecretRequest_ToolSet", "validating"),
         )
 
 
@@ -9294,6 +9449,7 @@ CreateObjectiveRequest_SecretParam = TypedDict("CreateObjectiveRequest_SecretPar
     "name": str,
     "value": str,
     "sub_agent_inheritance": "CreateObjectiveRequestSecretSubAgentInheritance",
+    "remote": "RemoteSecretSourceParam",
 }, total=False)
 CreateOperationMetadataParam = TypedDict("CreateOperationMetadataParam", {
     "labels": Dict[str, str],
@@ -9308,6 +9464,7 @@ CreateWidgetSessionRequest_SecretParam = TypedDict("CreateWidgetSessionRequest_S
     "name": str,
     "value": str,
     "sub_agent_inheritance": "CreateWidgetSessionRequestSecretSubAgentInheritance",
+    "remote": "RemoteSecretSourceParam",
 }, total=False)
 CredentialAPIKeyParam = TypedDict("CredentialAPIKeyParam", {
     "api_key": str,
@@ -9418,6 +9575,9 @@ ProfileSpecParam = TypedDict("ProfileSpecParam", {
     "email": Required[str],
     "name": Required[str],
     "type": Required["ProfileSpecType"],
+}, total=False)
+RemoteSecretSourceParam = TypedDict("RemoteSecretSourceParam", {
+    "url": Required[str],
 }, total=False)
 RemoveAgentVariationAssignmentRequestParam = Union["RemoveAgentVariationAssignmentRequest_ToolIdParam", "RemoveAgentVariationAssignmentRequest_ToolSetIdParam", "RemoveAgentVariationAssignmentRequest_SubAgentIdParam", "RemoveAgentVariationAssignmentRequest_AgentPoolIdParam"]
 ResourceMetadataParam = TypedDict("ResourceMetadataParam", {
@@ -9602,6 +9762,7 @@ ToolSetSecretInfoParam = TypedDict("ToolSetSecretInfoParam", {
 }, total=False)
 ToolSetSecretSpecParam = TypedDict("ToolSetSecretSpecParam", {
     "value": str,
+    "remote": "RemoteSecretSourceParam",
 }, total=False)
 ToolSetSkillParam = TypedDict("ToolSetSkillParam", {
     "metadata": Required["ResourceMetadataParam"],
@@ -9620,6 +9781,7 @@ ToolSetSpecParam = TypedDict("ToolSetSpecParam", {
 ToolSetSpec_SecretParam = TypedDict("ToolSetSpec_SecretParam", {
     "name": Required[str],
     "value": str,
+    "remote": "RemoteSecretSourceParam",
 }, total=False)
 ToolSpecParam = TypedDict("ToolSpecParam", {
     "description": Required[str],
@@ -9689,6 +9851,7 @@ WorkspaceSecretInfoParam = TypedDict("WorkspaceSecretInfoParam", {
 }, total=False)
 WorkspaceSecretSpecParam = TypedDict("WorkspaceSecretSpecParam", {
     "value": str,
+    "remote": "RemoteSecretSourceParam",
 }, total=False)
 WorkspaceSpecParam = TypedDict("WorkspaceSpecParam", {
     "description": str,
@@ -10571,6 +10734,7 @@ _FIELDS_CreateObjectiveRequest_Secret: Dict[str, Any] = {
     "value": ("value", None),
     "sub_agent_inheritance": ("subAgentInheritance", None),
     "subAgentInheritance": ("subAgentInheritance", None),
+    "remote": ("remote", (lambda _v: _encode_RemoteSecretSource(_v))),
 }
 
 def _encode_CreateObjectiveRequest_Secret(data: Any) -> Any:
@@ -10600,6 +10764,7 @@ _FIELDS_CreateWidgetSessionRequest_Secret: Dict[str, Any] = {
     "value": ("value", None),
     "sub_agent_inheritance": ("subAgentInheritance", None),
     "subAgentInheritance": ("subAgentInheritance", None),
+    "remote": ("remote", (lambda _v: _encode_RemoteSecretSource(_v))),
 }
 
 def _encode_CreateWidgetSessionRequest_Secret(data: Any) -> Any:
@@ -10882,6 +11047,13 @@ _FIELDS_ProfileSpec: Dict[str, Any] = {
 
 def _encode_ProfileSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_ProfileSpec, data)
+
+_FIELDS_RemoteSecretSource: Dict[str, Any] = {
+    "url": ("url", None),
+}
+
+def _encode_RemoteSecretSource(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RemoteSecretSource, data)
 
 def _encode_RemoveAgentVariationAssignmentRequest(data: Any) -> Any:
     if not isinstance(data, dict):
@@ -11398,6 +11570,7 @@ def _encode_ToolSetSecretInfo(data: Any) -> Any:
 
 _FIELDS_ToolSetSecretSpec: Dict[str, Any] = {
     "value": ("value", None),
+    "remote": ("remote", (lambda _v: _encode_RemoteSecretSource(_v))),
 }
 
 def _encode_ToolSetSecretSpec(data: Any) -> Any:
@@ -11440,6 +11613,7 @@ def _encode_ToolSetSpec(data: Any) -> Any:
 _FIELDS_ToolSetSpec_Secret: Dict[str, Any] = {
     "name": ("name", None),
     "value": ("value", None),
+    "remote": ("remote", (lambda _v: _encode_RemoteSecretSource(_v))),
 }
 
 def _encode_ToolSetSpec_Secret(data: Any) -> Any:
@@ -11617,6 +11791,7 @@ def _encode_WorkspaceSecretInfo(data: Any) -> Any:
 
 _FIELDS_WorkspaceSecretSpec: Dict[str, Any] = {
     "value": ("value", None),
+    "remote": ("remote", (lambda _v: _encode_RemoteSecretSource(_v))),
 }
 
 def _encode_WorkspaceSecretSpec(data: Any) -> Any:
