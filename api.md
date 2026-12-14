@@ -9,6 +9,11 @@ Retrieves the current account for the token accessing the API
 ```python
 client.accounts.retrieve() -> Account
 ```
+Clears cached remote secret values for the account
+
+```python
+client.accounts.clear_remote_secret_cache() -> None
+```
 Rotates the challenge token for the account
 
 ```python

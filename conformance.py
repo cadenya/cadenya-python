@@ -36,6 +36,7 @@ def check_stream(stream):
 client = Cadenya(api_key="conformance-key", base_url=os.environ["MOCK_URL"])
 
 run("AccountService_GetAccount", lambda: client.accounts.retrieve())
+run("AccountService_ClearRemoteSecretCache", lambda: client.accounts.clear_remote_secret_cache())
 run("AccountService_RotateChallengeToken", lambda: client.accounts.rotate_challenge_token())
 run("AccountService_RotateWebhookSigningKey", lambda: client.accounts.rotate_webhook_signing_key())
 run("APIKeyService_ListAPIKeys", lambda: check_page(client.api_keys.list(workspace_id="sample", limit=1, cursor="sample", prefix="sample", query="sample", labels="sample", sort_order="sample", include_info=True)))

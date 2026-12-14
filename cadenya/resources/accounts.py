@@ -24,6 +24,16 @@ class Accounts:
         _data = self._core.request("GET", _path, request_options=request_options)
         return decode_response("accounts.retrieve", _data, lambda _d: types.Account._from_json(_d))
 
+    def clear_remote_secret_cache(
+        self,
+        *,
+        request_options: Optional[RequestOptions] = None,
+    ) -> None:
+        """Clears cached remote secret values for the account"""
+        _path = "/v1/account:clearRemoteSecretCache"
+        self._core.request("POST", _path, expects_body=False, request_options=request_options)
+        return None
+
     def rotate_challenge_token(
         self,
         *,
