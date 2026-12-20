@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/cadenya/cadenya-python/compare/v1.14.0...v1.15.0) (2026-12-20)
+
+
+### Features
+
+* add telemetry destinations and tracing context ([ad2fd3e](https://github.com/cadenya/cadenya-python/commit/ad2fd3ed6fa115a8df13802879e3426620dd9213))
+
 ## [1.14.0](https://github.com/cadenya/cadenya-python/compare/v1.13.0...v1.14.0) (2026-12-14)
 
 
