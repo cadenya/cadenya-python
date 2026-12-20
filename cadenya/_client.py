@@ -25,6 +25,7 @@ from .resources import (
     Objectives,
     Revisions,
     ToolSearch,
+    TelemetryDestinations,
     Tenants,
     ToolSets,
     Uploads,
@@ -89,6 +90,7 @@ class Cadenya:
         self.objectives = Objectives(core)
         self.revisions = Revisions(core)
         self.tool_search = ToolSearch(core)
+        self.telemetry_destinations = TelemetryDestinations(core)
         self.tenants = Tenants(core)
         self.tool_sets = ToolSets(core)
         self.uploads = Uploads(core)

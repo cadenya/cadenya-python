@@ -17,6 +17,7 @@ from .memory_entries import MemoryEntries
 from .objectives import Objectives
 from .revisions import Revisions
 from .tool_search import ToolSearch
+from .telemetry_destinations import TelemetryDestinations
 from .tenants import Tenants
 from .tool_sets import ToolSets
 from .tool_set_rules import ToolSetRules

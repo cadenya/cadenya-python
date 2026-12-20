@@ -81,6 +81,7 @@ class Objectives:
         client_tools: Optional[types.ClientToolsParam] = None,
         system_prompt: Optional[str] = None,
         sub_agent_inheritance: Optional[types.CreateObjectiveRequestSubAgentInheritance2] = None,
+        tracing_context: Optional[types.TracingContextParam] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> types.Objective:
         """Create a new objective"""
@@ -102,6 +103,7 @@ class Objectives:
             "clientTools": (lambda _v: types._encode_ClientTools(_v))(client_tools),
             "systemPrompt": system_prompt,
             "subAgentInheritance": sub_agent_inheritance,
+            "tracingContext": (lambda _v: types._encode_TracingContext(_v))(tracing_context),
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
         _data = self._core.request("POST", _path, body=_body, request_options=request_options)
@@ -620,6 +622,7 @@ class Objectives:
         client_tools: Optional[types.ClientToolsParam] = None,
         system_prompt: Optional[str] = None,
         sub_agent_inheritance: Optional[types.CreateAndStreamObjectiveRequestSubAgentInheritance2] = None,
+        tracing_context: Optional[types.TracingContextParam] = None,
         include_deltas: Optional[bool] = None,
         last_event_id: Optional[str] = None,
         request_options: Optional[RequestOptions] = None,
@@ -643,6 +646,7 @@ class Objectives:
             "clientTools": (lambda _v: types._encode_ClientTools(_v))(client_tools),
             "systemPrompt": system_prompt,
             "subAgentInheritance": sub_agent_inheritance,
+            "tracingContext": (lambda _v: types._encode_TracingContext(_v))(tracing_context),
             "includeDeltas": include_deltas,
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}

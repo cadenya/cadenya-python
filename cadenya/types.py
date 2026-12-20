@@ -719,6 +719,7 @@ class AgentSpec:
     enable_episodic_memory: Optional[bool] = None
     episodic_memory_ttl: Optional[str] = None
     always_include_subject_memories: Optional[bool] = None
+    telemetry: Optional[AgentTelemetryConfig] = None
 
     @staticmethod
     def _from_json(data: Any) -> "AgentSpec":
@@ -731,6 +732,22 @@ class AgentSpec:
             enable_episodic_memory=data.get("enableEpisodicMemory"),
             episodic_memory_ttl=data.get("episodicMemoryTtl"),
             always_include_subject_memories=data.get("alwaysIncludeSubjectMemories"),
+            telemetry=None if data.get("telemetry") is None else AgentTelemetryConfig._from_json(data.get("telemetry")),
+        )
+
+AgentTelemetryConfigContentCapture = Literal["CONTENT_CAPTURE_UNSPECIFIED", "CONTENT_CAPTURE_NONE", "CONTENT_CAPTURE_METADATA", "CONTENT_CAPTURE_FULL"]
+
+
+@dataclass
+class AgentTelemetryConfig:
+    """AgentTelemetryConfig controls what an agent's objectives send to telemetry  destinations. It is set on the agent, not on a variation, so an experiment  with a variation cannot change what leaves Cadenya."""
+
+    content_capture: Optional[AgentTelemetryConfigContentCapture] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentTelemetryConfig":
+        return AgentTelemetryConfig(
+            content_capture=data.get("contentCapture"),
         )
 
 
@@ -1633,6 +1650,7 @@ class CreateAndStreamObjectiveRequest:
     client_tools: Optional[ClientTools] = None
     system_prompt: Optional[str] = None
     sub_agent_inheritance: Optional[CreateAndStreamObjectiveRequestSubAgentInheritance] = None
+    tracing_context: Optional[TracingContext] = None
     include_deltas: Optional[bool] = None
 
     @staticmethod
@@ -1654,6 +1672,7 @@ class CreateAndStreamObjectiveRequest:
             client_tools=None if data.get("clientTools") is None else ClientTools._from_json(data.get("clientTools")),
             system_prompt=data.get("systemPrompt"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
+            tracing_context=None if data.get("tracingContext") is None else TracingContext._from_json(data.get("tracingContext")),
             include_deltas=data.get("includeDeltas"),
         )
 
@@ -1782,6 +1801,7 @@ class CreateObjectiveRequest:
     client_tools: Optional[ClientTools] = None
     system_prompt: Optional[str] = None
     sub_agent_inheritance: Optional[CreateObjectiveRequestSubAgentInheritance] = None
+    tracing_context: Optional[TracingContext] = None
 
     @staticmethod
     def _from_json(data: Any) -> "CreateObjectiveRequest":
@@ -1802,6 +1822,7 @@ class CreateObjectiveRequest:
             client_tools=None if data.get("clientTools") is None else ClientTools._from_json(data.get("clientTools")),
             system_prompt=data.get("systemPrompt"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
+            tracing_context=None if data.get("tracingContext") is None else TracingContext._from_json(data.get("tracingContext")),
         )
 
 CreateObjectiveRequestSecretSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
@@ -1872,6 +1893,21 @@ class CreateRevisionRequest:
             parent_id=data.get("parentId"),
             description=data.get("description"),
             snapshot=None if _req(data, "CreateRevisionRequest", "snapshot") is None else _decode_RevisionSnapshot(_req(data, "CreateRevisionRequest", "snapshot")),
+        )
+
+
+@dataclass
+class CreateTelemetryDestinationRequest:
+    metadata: CreateResourceMetadata
+    spec: TelemetryDestinationSpec
+    workspace_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "CreateTelemetryDestinationRequest":
+        return CreateTelemetryDestinationRequest(
+            workspace_id=data.get("workspaceId"),
+            metadata=None if _req(data, "CreateTelemetryDestinationRequest", "metadata") is None else CreateResourceMetadata._from_json(_req(data, "CreateTelemetryDestinationRequest", "metadata")),
+            spec=None if _req(data, "CreateTelemetryDestinationRequest", "spec") is None else TelemetryDestinationSpec._from_json(_req(data, "CreateTelemetryDestinationRequest", "spec")),
         )
 
 
@@ -2192,6 +2228,19 @@ class DisableModelRequest:
 
 
 @dataclass
+class DisableTelemetryDestinationRequest:
+    workspace_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "DisableTelemetryDestinationRequest":
+        return DisableTelemetryDestinationRequest(
+            workspace_id=data.get("workspaceId"),
+            id=data.get("id"),
+        )
+
+
+@dataclass
 class EnableAPIKeyRequest:
     id: Optional[str] = None
 
@@ -2214,6 +2263,36 @@ class EnableModelRequest:
         return EnableModelRequest(
             workspace_id=data.get("workspaceId"),
             id=data.get("id"),
+        )
+
+
+@dataclass
+class EnableTelemetryDestinationRequest:
+    workspace_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "EnableTelemetryDestinationRequest":
+        return EnableTelemetryDestinationRequest(
+            workspace_id=data.get("workspaceId"),
+            id=data.get("id"),
+        )
+
+
+@dataclass
+class FeedbackSubmitted:
+    """FeedbackSubmitted reports that feedback was submitted for the objective. It  is not part of the conversation: the model is never shown it. It can arrive  long after the objective finished."""
+
+    feedback_id: str
+    score: float
+    comment: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "FeedbackSubmitted":
+        return FeedbackSubmitted(
+            feedback_id=_req(data, "FeedbackSubmitted", "feedbackId"),
+            score=_req(data, "FeedbackSubmitted", "score"),
+            comment=data.get("comment"),
         )
 
 
@@ -2593,6 +2672,19 @@ class ListRevisionsResponse:
     def _from_json(data: Any) -> "ListRevisionsResponse":
         return ListRevisionsResponse(
             items=None if _req(data, "ListRevisionsResponse", "items") is None else [Revision._from_json(item) for item in (_req(data, "ListRevisionsResponse", "items"))],
+            pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
+        )
+
+
+@dataclass
+class ListTelemetryDestinationsResponse:
+    items: List[TelemetryDestination]
+    pagination: Optional[Page] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ListTelemetryDestinationsResponse":
+        return ListTelemetryDestinationsResponse(
+            items=None if _req(data, "ListTelemetryDestinationsResponse", "items") is None else [TelemetryDestination._from_json(item) for item in (_req(data, "ListTelemetryDestinationsResponse", "items"))],
             pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
         )
 
@@ -3191,6 +3283,8 @@ class Objective:
     episodic_memory: Optional[ObjectiveEpisodicConfig] = None
     sub_agent_inheritance: Optional[ObjectiveSubAgentInheritance] = None
     spawning_skill_id: Optional[str] = None
+    parent_tool_call_id: Optional[str] = None
+    tracing_context: Optional[TracingContext] = None
 
     @staticmethod
     def _from_json(data: Any) -> "Objective":
@@ -3213,6 +3307,8 @@ class Objective:
             system_prompt_overridden=_req(data, "Objective", "systemPromptOverridden"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
             spawning_skill_id=data.get("spawningSkillId"),
+            parent_tool_call_id=data.get("parentToolCallId"),
+            tracing_context=None if data.get("tracingContext") is None else TracingContext._from_json(data.get("tracingContext")),
         )
 
 
@@ -3450,7 +3546,7 @@ class ObjectiveEvent:
             iteration_id=data.get("iterationId"),
         )
 
-ObjectiveEventData = Union["ObjectiveEventData_UserMessage", "ObjectiveEventData_ToolApprovalRequested", "ObjectiveEventData_ToolApproved", "ObjectiveEventData_ToolDenied", "ObjectiveEventData_ToolCalled", "ObjectiveEventData_Error", "ObjectiveEventData_AssistantMessage", "ObjectiveEventData_ToolResult", "ObjectiveEventData_ToolError", "ObjectiveEventData_ContextWindowCompacted", "ObjectiveEventData_MemoryRead", "ObjectiveEventData_Cancelled", "ObjectiveEventData_SubAgentSpawned", "ObjectiveEventData_SubAgentUpdated", "ObjectiveEventData_Finalized", "ObjectiveEventData_Notice", "ObjectiveEventData_TimedOut", "ObjectiveEventData_Reasoning", "ObjectiveEventData_StateChanged", "ObjectiveEventData_Heartbeat", "ObjectiveEventData_Interrupted", "ObjectiveEventData_AssistantMessageDelta", "ObjectiveEventData_ReasoningDelta", "ObjectiveEventData_ToolElicitationRequested", "ObjectiveEventData_ToolElicitationResponded", "ObjectiveEventData_ToolTaskStarted", "ObjectiveEventData_ToolTaskFinished", "ObjectiveEventData_SkillInvoked"]
+ObjectiveEventData = Union["ObjectiveEventData_UserMessage", "ObjectiveEventData_ToolApprovalRequested", "ObjectiveEventData_ToolApproved", "ObjectiveEventData_ToolDenied", "ObjectiveEventData_ToolCalled", "ObjectiveEventData_Error", "ObjectiveEventData_AssistantMessage", "ObjectiveEventData_ToolResult", "ObjectiveEventData_ToolError", "ObjectiveEventData_ContextWindowCompacted", "ObjectiveEventData_MemoryRead", "ObjectiveEventData_Cancelled", "ObjectiveEventData_SubAgentSpawned", "ObjectiveEventData_SubAgentUpdated", "ObjectiveEventData_Finalized", "ObjectiveEventData_Notice", "ObjectiveEventData_TimedOut", "ObjectiveEventData_Reasoning", "ObjectiveEventData_StateChanged", "ObjectiveEventData_Heartbeat", "ObjectiveEventData_Interrupted", "ObjectiveEventData_AssistantMessageDelta", "ObjectiveEventData_ReasoningDelta", "ObjectiveEventData_ToolElicitationRequested", "ObjectiveEventData_ToolElicitationResponded", "ObjectiveEventData_ToolTaskStarted", "ObjectiveEventData_ToolTaskFinished", "ObjectiveEventData_SkillInvoked", "ObjectiveEventData_FeedbackSubmitted"]
 
 
 def _decode_ObjectiveEventData(data: Any) -> Any:
@@ -3515,6 +3611,8 @@ def _decode_ObjectiveEventData(data: Any) -> Any:
         return ObjectiveEventData_ToolTaskFinished._from_json(data)
     if tag == "skillInvoked":
         return ObjectiveEventData_SkillInvoked._from_json(data)
+    if tag == "feedbackSubmitted":
+        return ObjectiveEventData_FeedbackSubmitted._from_json(data)
     raise ValueError(f"ObjectiveEventData: unknown type {tag!r}")
 
 
@@ -4597,7 +4695,7 @@ class RevisionInfo:
             resource_name=data.get("resourceName"),
         )
 
-RevisionSnapshot = Union["RevisionSnapshot_Agent", "RevisionSnapshot_AgentVariation", "RevisionSnapshot_AgentSkill", "RevisionSnapshot_MemoryLayer", "RevisionSnapshot_MemoryEntry", "RevisionSnapshot_ToolSet", "RevisionSnapshot_Tool", "RevisionSnapshot_ToolSetSkill", "RevisionSnapshot_ToolSetSecret", "RevisionSnapshot_WorkspaceSecret", "RevisionSnapshot_AiProviderKey", "RevisionSnapshot_Widget", "RevisionSnapshot_AgentPool", "RevisionSnapshot_AgentSchedule", "RevisionSnapshot_Model"]
+RevisionSnapshot = Union["RevisionSnapshot_Agent", "RevisionSnapshot_AgentVariation", "RevisionSnapshot_AgentSkill", "RevisionSnapshot_MemoryLayer", "RevisionSnapshot_MemoryEntry", "RevisionSnapshot_ToolSet", "RevisionSnapshot_Tool", "RevisionSnapshot_ToolSetSkill", "RevisionSnapshot_ToolSetSecret", "RevisionSnapshot_WorkspaceSecret", "RevisionSnapshot_AiProviderKey", "RevisionSnapshot_Widget", "RevisionSnapshot_AgentPool", "RevisionSnapshot_AgentSchedule", "RevisionSnapshot_Model", "RevisionSnapshot_TelemetryDestination"]
 
 
 def _decode_RevisionSnapshot(data: Any) -> Any:
@@ -4636,6 +4734,8 @@ def _decode_RevisionSnapshot(data: Any) -> Any:
         return RevisionSnapshot_AgentSchedule._from_json(data)
     if tag == "model":
         return RevisionSnapshot_Model._from_json(data)
+    if tag == "telemetryDestination":
+        return RevisionSnapshot_TelemetryDestination._from_json(data)
     raise ValueError(f"RevisionSnapshot: unknown type {tag!r}")
 
 
@@ -4950,6 +5050,7 @@ class SubAgentSpawned:
     objective: OperationMetadata
     task: str
     objective_skill: Optional[BareMetadata] = None
+    tool_call_id: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "SubAgentSpawned":
@@ -4958,6 +5059,7 @@ class SubAgentSpawned:
             objective=None if _req(data, "SubAgentSpawned", "objective") is None else OperationMetadata._from_json(_req(data, "SubAgentSpawned", "objective")),
             task=_req(data, "SubAgentSpawned", "task"),
             objective_skill=None if data.get("objectiveSkill") is None else BareMetadata._from_json(data.get("objectiveSkill")),
+            tool_call_id=data.get("toolCallId"),
         )
 
 SubAgentUpdatedStatus = Literal["STATUS_UNSPECIFIED", "STATUS_PENDING", "STATUS_RUNNING", "STATUS_COMPLETED", "STATUS_FAILED", "STATUS_CANCELLED", "STATUS_WAITING", "STATUS_TIMED_OUT"]
@@ -5161,6 +5263,77 @@ class SyncToolSetRequest:
             id=data.get("id"),
         )
 
+TelemetryDestinationState = Literal["STATE_UNSPECIFIED", "STATE_ENABLED", "STATE_DISABLED", "STATE_ARCHIVED"]
+
+
+@dataclass
+class TelemetryDestination:
+    """A TelemetryDestination is an OpenTelemetry (OTLP/HTTP) traces endpoint that  receives a workspace's objective traces. Each completed iteration of an  objective is sent as one trace to every enabled destination in its  workspace."""
+
+    metadata: ResourceMetadata
+    spec: TelemetryDestinationSpec
+    state: TelemetryDestinationState
+    info: Optional[TelemetryDestinationInfo] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "TelemetryDestination":
+        return TelemetryDestination(
+            metadata=None if _req(data, "TelemetryDestination", "metadata") is None else ResourceMetadata._from_json(_req(data, "TelemetryDestination", "metadata")),
+            spec=None if _req(data, "TelemetryDestination", "spec") is None else TelemetryDestinationSpec._from_json(_req(data, "TelemetryDestination", "spec")),
+            info=None if data.get("info") is None else TelemetryDestinationInfo._from_json(data.get("info")),
+            state=_req(data, "TelemetryDestination", "state"),
+        )
+
+
+@dataclass
+class TelemetryDestinationInfo:
+    """TelemetryDestinationInfo holds the details the server derives."""
+
+    created_by: Optional[Profile] = None
+    last_success_at: Optional[datetime] = None
+    last_failure_at: Optional[datetime] = None
+    last_error: Optional[str] = None
+    consecutive_failures: Optional[int] = None
+    rejected_spans: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "TelemetryDestinationInfo":
+        return TelemetryDestinationInfo(
+            created_by=None if data.get("createdBy") is None else Profile._from_json(data.get("createdBy")),
+            last_success_at=None if data.get("lastSuccessAt") is None else parse_datetime(data.get("lastSuccessAt")),
+            last_failure_at=None if data.get("lastFailureAt") is None else parse_datetime(data.get("lastFailureAt")),
+            last_error=data.get("lastError"),
+            consecutive_failures=data.get("consecutiveFailures"),
+            rejected_spans=data.get("rejectedSpans"),
+        )
+
+TelemetryDestinationSpecConvention = Literal["ATTRIBUTE_CONVENTION_UNSPECIFIED", "ATTRIBUTE_CONVENTION_GEN_AI", "ATTRIBUTE_CONVENTION_OPENINFERENCE"]
+
+
+@dataclass
+class TelemetryDestinationSpec:
+    """TelemetryDestinationSpec says where traces are sent and how."""
+
+    traces_endpoint: str
+    headers: Optional[Dict[str, str]] = None
+    resource_attributes: Optional[Dict[str, str]] = None
+    convention: Optional[TelemetryDestinationSpecConvention] = None
+    sample_ratio: Optional[float] = None
+    disable_compression: Optional[bool] = None
+    span_attributes: Optional[Dict[str, str]] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "TelemetryDestinationSpec":
+        return TelemetryDestinationSpec(
+            traces_endpoint=_req(data, "TelemetryDestinationSpec", "tracesEndpoint"),
+            headers=data.get("headers"),
+            resource_attributes=data.get("resourceAttributes"),
+            convention=data.get("convention"),
+            sample_ratio=data.get("sampleRatio"),
+            disable_compression=data.get("disableCompression"),
+            span_attributes=data.get("spanAttributes"),
+        )
+
 TemporaryWorkspaceState = Literal["STATE_UNSPECIFIED", "STATE_UNCLAIMED", "STATE_PENDING", "STATE_CLAIMED", "STATE_EXPIRED"]
 
 
@@ -5250,6 +5423,40 @@ class TenantReference:
             id=_req(data, "TenantReference", "id"),
             external_id=_req(data, "TenantReference", "externalId"),
             name=data.get("name"),
+        )
+
+
+@dataclass
+class TestTelemetryDestinationRequest:
+    spec: TelemetryDestinationSpec
+    workspace_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "TestTelemetryDestinationRequest":
+        return TestTelemetryDestinationRequest(
+            workspace_id=data.get("workspaceId"),
+            spec=None if _req(data, "TestTelemetryDestinationRequest", "spec") is None else TelemetryDestinationSpec._from_json(_req(data, "TestTelemetryDestinationRequest", "spec")),
+        )
+
+
+@dataclass
+class TestTelemetryDestinationResponse:
+    """The outcome of a test. A destination that refuses the test span is a  result, not an error: read `success` and `error`."""
+
+    success: bool
+    status_code: Optional[int] = None
+    latency: Optional[str] = None
+    error: Optional[str] = None
+    rejected_spans: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "TestTelemetryDestinationResponse":
+        return TestTelemetryDestinationResponse(
+            success=_req(data, "TestTelemetryDestinationResponse", "success"),
+            status_code=data.get("statusCode"),
+            latency=data.get("latency"),
+            error=data.get("error"),
+            rejected_spans=data.get("rejectedSpans"),
         )
 
 
@@ -6278,6 +6485,23 @@ class ToolWidgetArgumentExposure:
 
 
 @dataclass
+class TracingContext:
+    """TracingContext carries a W3C Trace Context. The field names match the  header names, so an OpenTelemetry propagator can inject into it directly."""
+
+    traceparent: Optional[str] = None
+    tracestate: Optional[str] = None
+    baggage: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "TracingContext":
+        return TracingContext(
+            traceparent=data.get("traceparent"),
+            tracestate=data.get("tracestate"),
+            baggage=data.get("baggage"),
+        )
+
+
+@dataclass
 class TrustedEndpoint:
     """A host that tool sets in the account may send requests to.   Tool sets attach their configured credentials, such as secrets rendered  into headers, to every request they make. Every outbound tool set request  (source validation, sync, preview and tool calls, including redirects) is  checked against the account's trusted endpoints after all templates are  resolved, and a request to any other host is refused. This keeps a tool  set or a pinned parameter from pointing those credentials at a host the  account never chose."""
 
@@ -6663,6 +6887,25 @@ class UpdateResourceMetadata:
 
 
 @dataclass
+class UpdateTelemetryDestinationRequest:
+    workspace_id: Optional[str] = None
+    id: Optional[str] = None
+    metadata: Optional[UpdateResourceMetadata] = None
+    spec: Optional[TelemetryDestinationSpec] = None
+    update_mask: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "UpdateTelemetryDestinationRequest":
+        return UpdateTelemetryDestinationRequest(
+            workspace_id=data.get("workspaceId"),
+            id=data.get("id"),
+            metadata=None if data.get("metadata") is None else UpdateResourceMetadata._from_json(data.get("metadata")),
+            spec=None if data.get("spec") is None else TelemetryDestinationSpec._from_json(data.get("spec")),
+            update_mask=data.get("updateMask"),
+        )
+
+
+@dataclass
 class UpdateToolRequest:
     workspace_id: Optional[str] = None
     tool_set_id: Optional[str] = None
@@ -6964,7 +7207,7 @@ class WebhookDelivery:
 
 WebhookDeliveryDataStatus = Literal["WEBHOOK_DELIVERY_STATUS_UNSPECIFIED", "WEBHOOK_DELIVERY_STATUS_PENDING", "WEBHOOK_DELIVERY_STATUS_COMPLETED", "WEBHOOK_DELIVERY_STATUS_FAILED", "WEBHOOK_DELIVERY_STATUS_DISABLED"]
 
-WebhookDeliveryDataEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED", "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"]
+WebhookDeliveryDataEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED", "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED", "OBJECTIVE_EVENT_TYPE_FEEDBACK_SUBMITTED"]
 
 
 @dataclass
@@ -7347,7 +7590,7 @@ class ObjectiveEventWebhookData:
             data=None if _req(data, "ObjectiveEventWebhookData", "data") is None else ObjectiveEventWebhookDataData._from_json(_req(data, "ObjectiveEventWebhookData", "data")),
         )
 
-RemoteSecretRequest = Union["RemoteSecretRequest_Objective", "RemoteSecretRequest_ToolSet"]
+RemoteSecretRequest = Union["RemoteSecretRequest_Objective", "RemoteSecretRequest_ToolSet", "RemoteSecretRequest_TelemetryDestination"]
 
 
 def _decode_RemoteSecretRequest(data: Any) -> Any:
@@ -7360,6 +7603,8 @@ def _decode_RemoteSecretRequest(data: Any) -> Any:
         return RemoteSecretRequest_Objective._from_json(data)
     if tag == "toolSet":
         return RemoteSecretRequest_ToolSet._from_json(data)
+    if tag == "telemetryDestination":
+        return RemoteSecretRequest_TelemetryDestination._from_json(data)
     raise ValueError(f"RemoteSecretRequest: unknown type {tag!r}")
 
 
@@ -7407,6 +7652,19 @@ class RemoteSecretRequest_ToolSetContext:
     def _from_json(data: Any) -> "RemoteSecretRequest_ToolSetContext":
         return RemoteSecretRequest_ToolSetContext(
             metadata=None if _req(data, "RemoteSecretRequest_ToolSetContext", "metadata") is None else ResourceMetadata._from_json(_req(data, "RemoteSecretRequest_ToolSetContext", "metadata")),
+        )
+
+
+@dataclass
+class RemoteSecretRequest_TelemetryDestinationContext:
+    """The secret is being resolved for a telemetry destination: a header sent  with an export of objective traces to it."""
+
+    metadata: ResourceMetadata
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretRequest_TelemetryDestinationContext":
+        return RemoteSecretRequest_TelemetryDestinationContext(
+            metadata=None if _req(data, "RemoteSecretRequest_TelemetryDestinationContext", "metadata") is None else ResourceMetadata._from_json(_req(data, "RemoteSecretRequest_TelemetryDestinationContext", "metadata")),
         )
 
 
@@ -7547,6 +7805,23 @@ class RemoteSecretRequest_ToolSet:
             tool_set=None if _req(data, "RemoteSecretRequest_ToolSet", "toolSet") is None else RemoteSecretRequest_ToolSetContext._from_json(_req(data, "RemoteSecretRequest_ToolSet", "toolSet")),
             secret=None if _req(data, "RemoteSecretRequest_ToolSet", "secret") is None else RemoteSecretRequest_Secret._from_json(_req(data, "RemoteSecretRequest_ToolSet", "secret")),
             validating=_req(data, "RemoteSecretRequest_ToolSet", "validating"),
+        )
+
+
+@dataclass
+class RemoteSecretRequest_TelemetryDestination:
+    type: Literal["telemetryDestination"]
+    telemetry_destination: RemoteSecretRequest_TelemetryDestinationContext
+    secret: RemoteSecretRequest_Secret
+    validating: bool
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoteSecretRequest_TelemetryDestination":
+        return RemoteSecretRequest_TelemetryDestination(
+            type=_req(data, "RemoteSecretRequest_TelemetryDestination", "type"),
+            telemetry_destination=None if _req(data, "RemoteSecretRequest_TelemetryDestination", "telemetryDestination") is None else RemoteSecretRequest_TelemetryDestinationContext._from_json(_req(data, "RemoteSecretRequest_TelemetryDestination", "telemetryDestination")),
+            secret=None if _req(data, "RemoteSecretRequest_TelemetryDestination", "secret") is None else RemoteSecretRequest_Secret._from_json(_req(data, "RemoteSecretRequest_TelemetryDestination", "secret")),
+            validating=_req(data, "RemoteSecretRequest_TelemetryDestination", "validating"),
         )
 
 
@@ -8296,6 +8571,19 @@ class ObjectiveEventData_SkillInvoked:
         return ObjectiveEventData_SkillInvoked(
             type=_req(data, "ObjectiveEventData_SkillInvoked", "type"),
             skill_invoked=None if _req(data, "ObjectiveEventData_SkillInvoked", "skillInvoked") is None else SkillInvoked._from_json(_req(data, "ObjectiveEventData_SkillInvoked", "skillInvoked")),
+        )
+
+
+@dataclass
+class ObjectiveEventData_FeedbackSubmitted:
+    type: Literal["feedbackSubmitted"]
+    feedback_submitted: FeedbackSubmitted
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveEventData_FeedbackSubmitted":
+        return ObjectiveEventData_FeedbackSubmitted(
+            type=_req(data, "ObjectiveEventData_FeedbackSubmitted", "type"),
+            feedback_submitted=None if _req(data, "ObjectiveEventData_FeedbackSubmitted", "feedbackSubmitted") is None else FeedbackSubmitted._from_json(_req(data, "ObjectiveEventData_FeedbackSubmitted", "feedbackSubmitted")),
         )
 
 
@@ -9140,6 +9428,19 @@ class RevisionSnapshot_Model:
             model=None if _req(data, "RevisionSnapshot_Model", "model") is None else Model._from_json(_req(data, "RevisionSnapshot_Model", "model")),
         )
 
+
+@dataclass
+class RevisionSnapshot_TelemetryDestination:
+    type: Literal["telemetryDestination"]
+    telemetry_destination: TelemetryDestination
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_TelemetryDestination":
+        return RevisionSnapshot_TelemetryDestination(
+            type=_req(data, "RevisionSnapshot_TelemetryDestination", "type"),
+            telemetry_destination=None if _req(data, "RevisionSnapshot_TelemetryDestination", "telemetryDestination") is None else TelemetryDestination._from_json(_req(data, "RevisionSnapshot_TelemetryDestination", "telemetryDestination")),
+        )
+
 WidgetSessionErrorReason = Literal["TOKEN_EXPIRED", "SESSION_REVOKED", "SESSION_EXPIRED", "SESSION_EXHAUSTED"]
 
 
@@ -9173,7 +9474,7 @@ AddAgentVariationSkillRequestExecution2 = Literal["SKILL_EXECUTION_UNSPECIFIED",
 
 UpdateAgentVariationSkillRequestExecution2 = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
 
-AgentServiceListAgentWebhookDeliveriesEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED", "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED"]
+AgentServiceListAgentWebhookDeliveriesEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED", "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED", "OBJECTIVE_EVENT_TYPE_FEEDBACK_SUBMITTED"]
 
 ModelServiceListModelsState = Literal["STATE_UNSPECIFIED", "STATE_ENABLED", "STATE_DISABLED"]
 
@@ -9196,6 +9497,8 @@ CreateAndStreamObjectiveRequestSubAgentInheritance2 = Literal["SUB_AGENT_INHERIT
 RevisionServiceListRevisionsAction = Literal["REVISION_ACTION_UNSPECIFIED", "REVISION_ACTION_CREATE", "REVISION_ACTION_UPDATE", "REVISION_ACTION_DELETE", "REVISION_ACTION_STATE_CHANGE", "REVISION_ACTION_RESTORE", "REVISION_ACTION_APPROVE", "REVISION_ACTION_BASELINE"]
 
 RevisionServiceListRevisionsState = Literal["STATE_UNSPECIFIED", "STATE_APPLIED", "STATE_PROPOSED", "STATE_APPROVED", "STATE_REJECTED"]
+
+TelemetryDestinationServiceListTelemetryDestinationsState = Literal["STATE_UNSPECIFIED", "STATE_ENABLED", "STATE_DISABLED", "STATE_ARCHIVED"]
 
 ToolServiceListToolSetsState = Literal["STATE_UNSPECIFIED", "STATE_ACTIVE", "STATE_ARCHIVED"]
 
@@ -9320,6 +9623,10 @@ AgentSpecParam = TypedDict("AgentSpecParam", {
     "enable_episodic_memory": bool,
     "episodic_memory_ttl": str,
     "always_include_subject_memories": bool,
+    "telemetry": "AgentTelemetryConfigParam",
+}, total=False)
+AgentTelemetryConfigParam = TypedDict("AgentTelemetryConfigParam", {
+    "content_capture": "AgentTelemetryConfigContentCapture",
 }, total=False)
 AgentVariationParam = TypedDict("AgentVariationParam", {
     "metadata": Required["ResourceMetadataParam"],
@@ -9585,7 +9892,7 @@ ResourceMetadataParam = TypedDict("ResourceMetadataParam", {
     "external_id": Required[str],
     "labels": Required[Dict[str, str]],
 }, total=False)
-RevisionSnapshotParam = Union["RevisionSnapshot_AgentParam", "RevisionSnapshot_AgentVariationParam", "RevisionSnapshot_AgentSkillParam", "RevisionSnapshot_MemoryLayerParam", "RevisionSnapshot_MemoryEntryParam", "RevisionSnapshot_ToolSetParam", "RevisionSnapshot_ToolParam", "RevisionSnapshot_ToolSetSkillParam", "RevisionSnapshot_ToolSetSecretParam", "RevisionSnapshot_WorkspaceSecretParam", "RevisionSnapshot_AiProviderKeyParam", "RevisionSnapshot_WidgetParam", "RevisionSnapshot_AgentPoolParam", "RevisionSnapshot_AgentScheduleParam", "RevisionSnapshot_ModelParam"]
+RevisionSnapshotParam = Union["RevisionSnapshot_AgentParam", "RevisionSnapshot_AgentVariationParam", "RevisionSnapshot_AgentSkillParam", "RevisionSnapshot_MemoryLayerParam", "RevisionSnapshot_MemoryEntryParam", "RevisionSnapshot_ToolSetParam", "RevisionSnapshot_ToolParam", "RevisionSnapshot_ToolSetSkillParam", "RevisionSnapshot_ToolSetSecretParam", "RevisionSnapshot_WorkspaceSecretParam", "RevisionSnapshot_AiProviderKeyParam", "RevisionSnapshot_WidgetParam", "RevisionSnapshot_AgentPoolParam", "RevisionSnapshot_AgentScheduleParam", "RevisionSnapshot_ModelParam", "RevisionSnapshot_TelemetryDestinationParam"]
 Schedule_CalendarParam = TypedDict("Schedule_CalendarParam", {
     "second": List["Schedule_RangeParam"],
     "minute": List["Schedule_RangeParam"],
@@ -9639,6 +9946,21 @@ SwapModelOnVariationsRequest_ModelSwapParam = TypedDict("SwapModelOnVariationsRe
     "current_model_id": str,
     "next_model_id": str,
     "disable_current_after_swap": bool,
+}, total=False)
+TelemetryDestinationParam = TypedDict("TelemetryDestinationParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["TelemetryDestinationSpecParam"],
+}, total=False)
+TelemetryDestinationInfoParam = TypedDict("TelemetryDestinationInfoParam", {
+}, total=False)
+TelemetryDestinationSpecParam = TypedDict("TelemetryDestinationSpecParam", {
+    "traces_endpoint": Required[str],
+    "headers": Dict[str, str],
+    "resource_attributes": Dict[str, str],
+    "convention": "TelemetryDestinationSpecConvention",
+    "sample_ratio": float,
+    "disable_compression": bool,
+    "span_attributes": Dict[str, str],
 }, total=False)
 TenantAssertionParam = TypedDict("TenantAssertionParam", {
     "id": Required[str],
@@ -9794,6 +10116,11 @@ ToolSpecParam = TypedDict("ToolSpecParam", {
 ToolSpec_ConfigParam = Union["ToolSpec_Config_HttpParam", "ToolSpec_Config_McpParam", "ToolSpec_Config_OpenapiParam", "ToolSpec_Config_BareParam"]
 ToolWidgetArgumentExposureParam = TypedDict("ToolWidgetArgumentExposureParam", {
     "enabled": Required[bool],
+}, total=False)
+TracingContextParam = TypedDict("TracingContextParam", {
+    "traceparent": str,
+    "tracestate": str,
+    "baggage": str,
 }, total=False)
 TrustedEndpointSpecParam = TypedDict("TrustedEndpointSpecParam", {
     "host": Required[str],
@@ -10165,6 +10492,10 @@ RevisionSnapshot_ModelParam = TypedDict("RevisionSnapshot_ModelParam", {
     "type": Required[Literal["model"]],
     "model": Required["ModelParam"],
 }, total=False)
+RevisionSnapshot_TelemetryDestinationParam = TypedDict("RevisionSnapshot_TelemetryDestinationParam", {
+    "type": Required[Literal["telemetryDestination"]],
+    "telemetry_destination": Required["TelemetryDestinationParam"],
+}, total=False)
 
 # ---- request encoders (snake_case -> wire keys) ----
 
@@ -10478,10 +10809,19 @@ _FIELDS_AgentSpec: Dict[str, Any] = {
     "episodicMemoryTtl": ("episodicMemoryTtl", None),
     "always_include_subject_memories": ("alwaysIncludeSubjectMemories", None),
     "alwaysIncludeSubjectMemories": ("alwaysIncludeSubjectMemories", None),
+    "telemetry": ("telemetry", (lambda _v: _encode_AgentTelemetryConfig(_v))),
 }
 
 def _encode_AgentSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentSpec, data)
+
+_FIELDS_AgentTelemetryConfig: Dict[str, Any] = {
+    "content_capture": ("contentCapture", None),
+    "contentCapture": ("contentCapture", None),
+}
+
+def _encode_AgentTelemetryConfig(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentTelemetryConfig, data)
 
 _FIELDS_AgentVariation: Dict[str, Any] = {
     "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
@@ -11114,6 +11454,8 @@ def _encode_RevisionSnapshot(data: Any) -> Any:
         return (lambda _v: _encode_RevisionSnapshot_AgentSchedule(_v))(data)
     if tag == "model":
         return (lambda _v: _encode_RevisionSnapshot_Model(_v))(data)
+    if tag == "telemetryDestination":
+        return (lambda _v: _encode_RevisionSnapshot_TelemetryDestination(_v))(data)
     return data
 
 _FIELDS_Schedule_Calendar: Dict[str, Any] = {
@@ -11235,6 +11577,40 @@ _FIELDS_SwapModelOnVariationsRequest_ModelSwap: Dict[str, Any] = {
 
 def _encode_SwapModelOnVariationsRequest_ModelSwap(data: Any) -> Any:
     return _encode_fields(_FIELDS_SwapModelOnVariationsRequest_ModelSwap, data)
+
+_FIELDS_TelemetryDestination: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_TelemetryDestinationSpec(_v))),
+}
+
+_DROP_TelemetryDestination = frozenset(("info", "state",))
+def _encode_TelemetryDestination(data: Any) -> Any:
+    return _encode_fields(_FIELDS_TelemetryDestination, data, _DROP_TelemetryDestination)
+
+_FIELDS_TelemetryDestinationInfo: Dict[str, Any] = {
+}
+
+_DROP_TelemetryDestinationInfo = frozenset(("consecutiveFailures", "consecutive_failures", "createdBy", "created_by", "lastError", "lastFailureAt", "lastSuccessAt", "last_error", "last_failure_at", "last_success_at", "rejectedSpans", "rejected_spans",))
+def _encode_TelemetryDestinationInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_TelemetryDestinationInfo, data, _DROP_TelemetryDestinationInfo)
+
+_FIELDS_TelemetryDestinationSpec: Dict[str, Any] = {
+    "traces_endpoint": ("tracesEndpoint", None),
+    "tracesEndpoint": ("tracesEndpoint", None),
+    "headers": ("headers", None),
+    "resource_attributes": ("resourceAttributes", None),
+    "resourceAttributes": ("resourceAttributes", None),
+    "convention": ("convention", None),
+    "sample_ratio": ("sampleRatio", None),
+    "sampleRatio": ("sampleRatio", None),
+    "disable_compression": ("disableCompression", None),
+    "disableCompression": ("disableCompression", None),
+    "span_attributes": ("spanAttributes", None),
+    "spanAttributes": ("spanAttributes", None),
+}
+
+def _encode_TelemetryDestinationSpec(data: Any) -> Any:
+    return _encode_fields(_FIELDS_TelemetryDestinationSpec, data)
 
 _FIELDS_TenantAssertion: Dict[str, Any] = {
     "id": ("id", None),
@@ -11653,6 +12029,15 @@ _FIELDS_ToolWidgetArgumentExposure: Dict[str, Any] = {
 
 def _encode_ToolWidgetArgumentExposure(data: Any) -> Any:
     return _encode_fields(_FIELDS_ToolWidgetArgumentExposure, data)
+
+_FIELDS_TracingContext: Dict[str, Any] = {
+    "traceparent": ("traceparent", None),
+    "tracestate": ("tracestate", None),
+    "baggage": ("baggage", None),
+}
+
+def _encode_TracingContext(data: Any) -> Any:
+    return _encode_fields(_FIELDS_TracingContext, data)
 
 _FIELDS_TrustedEndpointSpec: Dict[str, Any] = {
     "host": ("host", None),
@@ -12458,4 +12843,13 @@ _FIELDS_RevisionSnapshot_Model: Dict[str, Any] = {
 
 def _encode_RevisionSnapshot_Model(data: Any) -> Any:
     return _encode_fields(_FIELDS_RevisionSnapshot_Model, data)
+
+_FIELDS_RevisionSnapshot_TelemetryDestination: Dict[str, Any] = {
+    "type": ("type", None),
+    "telemetry_destination": ("telemetryDestination", (lambda _v: _encode_TelemetryDestination(_v))),
+    "telemetryDestination": ("telemetryDestination", (lambda _v: _encode_TelemetryDestination(_v))),
+}
+
+def _encode_RevisionSnapshot_TelemetryDestination(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_TelemetryDestination, data)
 
