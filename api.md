@@ -542,7 +542,7 @@ client.objectives.list(*, workspace_id=None, limit=None, cursor=None, agent_id=N
 Create a new objective
 
 ```python
-client.objectives.create(*, workspace_id=None, agent_id, variation_id=None, metadata=None, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None) -> Objective
+client.objectives.create(*, workspace_id=None, agent_id, variation_id=None, metadata=None, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, tracing_context=None) -> Objective
 ```
 Get an objective by ID
 
@@ -667,7 +667,7 @@ client.objectives.interrupt(objective_id: str, *, workspace_id=None) -> Objectiv
 Create an objective and stream its events
 
 ```python
-client.objectives.create_and_stream(*, workspace_id=None, agent_id, variation_id=None, metadata, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, include_deltas=None, last_event_id=None) -> Stream[CreateAndStreamObjectiveResponse]
+client.objectives.create_and_stream(*, workspace_id=None, agent_id, variation_id=None, metadata, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, tracing_context=None, include_deltas=None, last_event_id=None) -> Stream[CreateAndStreamObjectiveResponse]
 ```
 
 ## client.revisions
@@ -709,6 +709,49 @@ Search for tools or tool sets
 
 ```python
 client.tool_search.search_or_sets(*, workspace_id=None, query) -> SearchToolsOrToolSetsResponse
+```
+
+## client.telemetry_destinations
+
+List telemetry destinations
+
+```python
+client.telemetry_destinations.list(*, workspace_id=None, limit=None, cursor=None, prefix=None, query=None, state=None, labels=None, sort_order=None, include_info=None) -> SyncPage[TelemetryDestination]
+```
+Create a telemetry destination
+
+```python
+client.telemetry_destinations.create(*, workspace_id=None, metadata, spec) -> TelemetryDestination
+```
+Get a telemetry destination
+
+```python
+client.telemetry_destinations.retrieve(id: str, *, workspace_id=None) -> TelemetryDestination
+```
+Delete a telemetry destination
+
+```python
+client.telemetry_destinations.delete(id: str, *, workspace_id=None) -> TelemetryDestination
+```
+Update a telemetry destination
+
+```python
+client.telemetry_destinations.update(id: str, *, workspace_id=None, metadata=None, spec=None, update_mask=None) -> TelemetryDestination
+```
+Disable a telemetry destination
+
+```python
+client.telemetry_destinations.disable(id: str, *, workspace_id=None) -> TelemetryDestination
+```
+Enable a telemetry destination
+
+```python
+client.telemetry_destinations.enable(id: str, *, workspace_id=None) -> TelemetryDestination
+```
+Test a telemetry destination
+
+```python
+client.telemetry_destinations.test(*, workspace_id=None, spec) -> TestTelemetryDestinationResponse
 ```
 
 ## client.tenants
