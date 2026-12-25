@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/cadenya/cadenya-python/compare/v1.15.0...v1.16.0) (2026-12-25)
+
+
+### Features
+
+* add schedule completion notifications and workspace members ([a88d262](https://github.com/cadenya/cadenya-python/commit/a88d26245eb20bae6fdec4cd779c675c2069fc8c))
+
 ## [1.15.0](https://github.com/cadenya/cadenya-python/compare/v1.14.0...v1.15.0) (2026-12-20)
 
 
