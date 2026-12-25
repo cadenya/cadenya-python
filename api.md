@@ -118,7 +118,7 @@ client.workspace_admin.update(*, workspace_id=None, metadata=None, spec=None, up
 List workspace members
 
 ```python
-client.workspace_admin.list_members(*, workspace_id=None, limit=None, cursor=None) -> SyncPage[WorkspaceMember]
+client.workspace_admin.list_members(*, workspace_id=None, limit=None, cursor=None, query=None) -> SyncPage[WorkspaceMember]
 ```
 Add a member to a workspace
 
@@ -173,6 +173,11 @@ List workspaces
 
 ```python
 client.workspaces.list(*, limit=None, cursor=None, sort_order=None, include_info=None, labels=None) -> SyncPage[Workspace]
+```
+List the members of a workspace
+
+```python
+client.workspaces.list_members(*, workspace_id=None, limit=None, cursor=None, query=None) -> SyncPage[WorkspaceMember]
 ```
 Get temporary workspace claim status
 

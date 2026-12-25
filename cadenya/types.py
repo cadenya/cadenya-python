@@ -588,6 +588,7 @@ class AgentScheduleSpec:
     variation_id: Optional[str] = None
     system_prompt_data: Optional[Dict[str, Any]] = None
     first_user_message_data: Optional[Dict[str, Any]] = None
+    completion_notification: Optional[AgentScheduleSpec_CompletionNotification] = None
 
     @staticmethod
     def _from_json(data: Any) -> "AgentScheduleSpec":
@@ -598,6 +599,22 @@ class AgentScheduleSpec:
             variation_id=data.get("variationId"),
             system_prompt_data=data.get("systemPromptData"),
             first_user_message_data=data.get("firstUserMessageData"),
+            completion_notification=None if data.get("completionNotification") is None else AgentScheduleSpec_CompletionNotification._from_json(data.get("completionNotification")),
+        )
+
+
+@dataclass
+class AgentScheduleSpec_CompletionNotification:
+    """CompletionNotification is sent once per objective, the first time the  objective stops working: it finished its turn and is waiting for input,  finalized, failed or timed out. An objective waiting on sub-agents is  still working. A cancelled or interrupted objective sends nothing."""
+
+    destinations: List[NotificationDestination]
+    include_last_assistant_message: Optional[bool] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentScheduleSpec_CompletionNotification":
+        return AgentScheduleSpec_CompletionNotification(
+            destinations=None if _req(data, "AgentScheduleSpec_CompletionNotification", "destinations") is None else [_decode_NotificationDestination(item) for item in (_req(data, "AgentScheduleSpec_CompletionNotification", "destinations"))],
+            include_last_assistant_message=data.get("includeLastAssistantMessage"),
         )
 
 
@@ -2241,6 +2258,19 @@ class DisableTelemetryDestinationRequest:
 
 
 @dataclass
+class EmailNotificationDestination:
+    """EmailNotificationDestination sends the notification to one email address."""
+
+    address: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "EmailNotificationDestination":
+        return EmailNotificationDestination(
+            address=_req(data, "EmailNotificationDestination", "address"),
+        )
+
+
+@dataclass
 class EnableAPIKeyRequest:
     id: Optional[str] = None
 
@@ -3255,6 +3285,19 @@ class Notice:
             message=_req(data, "Notice", "message"),
             key=_req(data, "Notice", "key"),
         )
+
+NotificationDestination = Union["NotificationDestination_Email"]
+
+
+def _decode_NotificationDestination(data: Any) -> Any:
+    if data is None:
+        return None
+    tag = data.get("type")
+    if not tag:
+        return None
+    if tag == "email":
+        return NotificationDestination_Email._from_json(data)
+    raise ValueError(f"NotificationDestination: unknown type {tag!r}")
 
 ObjectiveState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
 
@@ -7684,6 +7727,19 @@ class RemoteSecretResponse:
 
 
 @dataclass
+class NotificationDestination_Email:
+    type: Literal["email"]
+    email: EmailNotificationDestination
+
+    @staticmethod
+    def _from_json(data: Any) -> "NotificationDestination_Email":
+        return NotificationDestination_Email(
+            type=_req(data, "NotificationDestination_Email", "type"),
+            email=None if _req(data, "NotificationDestination_Email", "email") is None else EmailNotificationDestination._from_json(_req(data, "NotificationDestination_Email", "email")),
+        )
+
+
+@dataclass
 class VariationAssignment_ToolId:
     type: Literal["toolId"]
     tool_id: str
@@ -9596,6 +9652,11 @@ AgentScheduleSpecParam = TypedDict("AgentScheduleSpecParam", {
     "variation_id": str,
     "system_prompt_data": Dict[str, Any],
     "first_user_message_data": Dict[str, Any],
+    "completion_notification": "AgentScheduleSpec_CompletionNotificationParam",
+}, total=False)
+AgentScheduleSpec_CompletionNotificationParam = TypedDict("AgentScheduleSpec_CompletionNotificationParam", {
+    "destinations": Required[List["NotificationDestinationParam"]],
+    "include_last_assistant_message": bool,
 }, total=False)
 AgentScheduleSpec_ScheduleParam = TypedDict("AgentScheduleSpec_ScheduleParam", {
     "calendars": List["Schedule_CalendarParam"],
@@ -9787,6 +9848,9 @@ CredentialGoogleServiceAccountParam = TypedDict("CredentialGoogleServiceAccountP
 CredentialHeadersParam = TypedDict("CredentialHeadersParam", {
     "headers": Dict[str, str],
 }, total=False)
+EmailNotificationDestinationParam = TypedDict("EmailNotificationDestinationParam", {
+    "address": Required[str],
+}, total=False)
 MCP_AnnotationsParam = TypedDict("MCP_AnnotationsParam", {
     "title": str,
     "read_only_hint": bool,
@@ -9857,6 +9921,7 @@ ModelSpecParam = TypedDict("ModelSpecParam", {
     "provider_model_id": Required[str],
 }, total=False)
 ModelSpec_CapabilityParam = Union["ModelSpec_Capability_TemperatureParam", "ModelSpec_Capability_TopPParam", "ModelSpec_Capability_TopKParam", "ModelSpec_Capability_StopSequencesParam", "ModelSpec_Capability_MaxOutputTokensParam", "ModelSpec_Capability_ReasoningParam", "ModelSpec_Capability_CachingParam", "ModelSpec_Capability_StreamingParam"]
+NotificationDestinationParam = Union["NotificationDestination_EmailParam"]
 ObjectiveEpisodicConfigParam = TypedDict("ObjectiveEpisodicConfigParam", {
     "key": Required[str],
 }, total=False)
@@ -10182,6 +10247,10 @@ WorkspaceSecretSpecParam = TypedDict("WorkspaceSecretSpecParam", {
 }, total=False)
 WorkspaceSpecParam = TypedDict("WorkspaceSpecParam", {
     "description": str,
+}, total=False)
+NotificationDestination_EmailParam = TypedDict("NotificationDestination_EmailParam", {
+    "type": Required[Literal["email"]],
+    "email": Required["EmailNotificationDestinationParam"],
 }, total=False)
 VariationAssignment_ToolIdParam = TypedDict("VariationAssignment_ToolIdParam", {
     "type": Required[Literal["toolId"]],
@@ -10752,10 +10821,21 @@ _FIELDS_AgentScheduleSpec: Dict[str, Any] = {
     "systemPromptData": ("systemPromptData", None),
     "first_user_message_data": ("firstUserMessageData", None),
     "firstUserMessageData": ("firstUserMessageData", None),
+    "completion_notification": ("completionNotification", (lambda _v: _encode_AgentScheduleSpec_CompletionNotification(_v))),
+    "completionNotification": ("completionNotification", (lambda _v: _encode_AgentScheduleSpec_CompletionNotification(_v))),
 }
 
 def _encode_AgentScheduleSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentScheduleSpec, data)
+
+_FIELDS_AgentScheduleSpec_CompletionNotification: Dict[str, Any] = {
+    "destinations": ("destinations", (lambda _v: [((lambda _v: _encode_NotificationDestination(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "include_last_assistant_message": ("includeLastAssistantMessage", None),
+    "includeLastAssistantMessage": ("includeLastAssistantMessage", None),
+}
+
+def _encode_AgentScheduleSpec_CompletionNotification(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentScheduleSpec_CompletionNotification, data)
 
 _FIELDS_AgentScheduleSpec_Schedule: Dict[str, Any] = {
     "calendars": ("calendars", (lambda _v: [((lambda _v: _encode_Schedule_Calendar(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
@@ -11144,6 +11224,13 @@ _FIELDS_CredentialHeaders: Dict[str, Any] = {
 def _encode_CredentialHeaders(data: Any) -> Any:
     return _encode_fields(_FIELDS_CredentialHeaders, data)
 
+_FIELDS_EmailNotificationDestination: Dict[str, Any] = {
+    "address": ("address", None),
+}
+
+def _encode_EmailNotificationDestination(data: Any) -> Any:
+    return _encode_fields(_FIELDS_EmailNotificationDestination, data)
+
 _FIELDS_MCP_Annotations: Dict[str, Any] = {
     "title": ("title", None),
     "read_only_hint": ("readOnlyHint", None),
@@ -11328,6 +11415,14 @@ def _encode_ModelSpec_Capability(data: Any) -> Any:
         return (lambda _v: _encode_ModelSpec_Capability_Caching(_v))(data)
     if tag == "streaming":
         return (lambda _v: _encode_ModelSpec_Capability_Streaming(_v))(data)
+    return data
+
+def _encode_NotificationDestination(data: Any) -> Any:
+    if not isinstance(data, dict):
+        return data
+    tag = data.get("type")
+    if tag == "email":
+        return (lambda _v: _encode_NotificationDestination_Email(_v))(data)
     return data
 
 _FIELDS_ObjectiveEpisodicConfig: Dict[str, Any] = {
@@ -12188,6 +12283,14 @@ _FIELDS_WorkspaceSpec: Dict[str, Any] = {
 
 def _encode_WorkspaceSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_WorkspaceSpec, data)
+
+_FIELDS_NotificationDestination_Email: Dict[str, Any] = {
+    "type": ("type", None),
+    "email": ("email", (lambda _v: _encode_EmailNotificationDestination(_v))),
+}
+
+def _encode_NotificationDestination_Email(data: Any) -> Any:
+    return _encode_fields(_FIELDS_NotificationDestination_Email, data)
 
 _FIELDS_VariationAssignment_ToolId: Dict[str, Any] = {
     "type": ("type", None),
