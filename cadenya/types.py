@@ -589,6 +589,7 @@ class AgentScheduleSpec:
     system_prompt_data: Optional[Dict[str, Any]] = None
     first_user_message_data: Optional[Dict[str, Any]] = None
     completion_notification: Optional[AgentScheduleSpec_CompletionNotification] = None
+    episodic_memory_key: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "AgentScheduleSpec":
@@ -600,6 +601,7 @@ class AgentScheduleSpec:
             system_prompt_data=data.get("systemPromptData"),
             first_user_message_data=data.get("firstUserMessageData"),
             completion_notification=None if data.get("completionNotification") is None else AgentScheduleSpec_CompletionNotification._from_json(data.get("completionNotification")),
+            episodic_memory_key=data.get("episodicMemoryKey"),
         )
 
 
@@ -1207,6 +1209,17 @@ class Capability_MaxOutputTokens:
     @staticmethod
     def _from_json(data: Any) -> "Capability_MaxOutputTokens":
         return Capability_MaxOutputTokens()
+
+
+@dataclass
+class Capability_MidConversationTools:
+    """Adding tools partway through a conversation. Tools that an objective  loads with progressive discovery reach the model at the point they were  loaded, which keeps the prompt cache and earlier reasoning valid. For a  model without this capability, loaded tools join the list at the start  of the request instead. There is no ModelConfig setting for it."""
+
+    pass
+
+    @staticmethod
+    def _from_json(data: Any) -> "Capability_MidConversationTools":
+        return Capability_MidConversationTools()
 
 CapabilityReasoningMode = Literal["MODE_UNSPECIFIED", "MODE_ADAPTIVE", "MODE_BUDGET"]
 
@@ -3240,7 +3253,7 @@ class ModelSpec:
             provider_model_id=_req(data, "ModelSpec", "providerModelId"),
         )
 
-ModelSpec_Capability = Union["ModelSpec_Capability_Temperature", "ModelSpec_Capability_TopP", "ModelSpec_Capability_TopK", "ModelSpec_Capability_StopSequences", "ModelSpec_Capability_MaxOutputTokens", "ModelSpec_Capability_Reasoning", "ModelSpec_Capability_Caching", "ModelSpec_Capability_Streaming"]
+ModelSpec_Capability = Union["ModelSpec_Capability_Temperature", "ModelSpec_Capability_TopP", "ModelSpec_Capability_TopK", "ModelSpec_Capability_StopSequences", "ModelSpec_Capability_MaxOutputTokens", "ModelSpec_Capability_Reasoning", "ModelSpec_Capability_Caching", "ModelSpec_Capability_Streaming", "ModelSpec_Capability_MidConversationTools"]
 
 
 def _decode_ModelSpec_Capability(data: Any) -> Any:
@@ -3265,6 +3278,8 @@ def _decode_ModelSpec_Capability(data: Any) -> Any:
         return ModelSpec_Capability_Caching._from_json(data)
     if tag == "streaming":
         return ModelSpec_Capability_Streaming._from_json(data)
+    if tag == "midConversationTools":
+        return ModelSpec_Capability_MidConversationTools._from_json(data)
     raise ValueError(f"ModelSpec_Capability: unknown type {tag!r}")
 
 NoticeLevel = Literal["LEVEL_UNSPECIFIED", "LEVEL_INFO", "LEVEL_WARN"]
@@ -9265,6 +9280,19 @@ class ModelSpec_Capability_Streaming:
 
 
 @dataclass
+class ModelSpec_Capability_MidConversationTools:
+    type: Literal["midConversationTools"]
+    mid_conversation_tools: Capability_MidConversationTools
+
+    @staticmethod
+    def _from_json(data: Any) -> "ModelSpec_Capability_MidConversationTools":
+        return ModelSpec_Capability_MidConversationTools(
+            type=_req(data, "ModelSpec_Capability_MidConversationTools", "type"),
+            mid_conversation_tools=None if _req(data, "ModelSpec_Capability_MidConversationTools", "midConversationTools") is None else Capability_MidConversationTools._from_json(_req(data, "ModelSpec_Capability_MidConversationTools", "midConversationTools")),
+        )
+
+
+@dataclass
 class CreateAndStreamObjectiveResponse_Objective:
     type: Literal["objective"]
     objective: Objective
@@ -9653,6 +9681,7 @@ AgentScheduleSpecParam = TypedDict("AgentScheduleSpecParam", {
     "system_prompt_data": Dict[str, Any],
     "first_user_message_data": Dict[str, Any],
     "completion_notification": "AgentScheduleSpec_CompletionNotificationParam",
+    "episodic_memory_key": str,
 }, total=False)
 AgentScheduleSpec_CompletionNotificationParam = TypedDict("AgentScheduleSpec_CompletionNotificationParam", {
     "destinations": Required[List["NotificationDestinationParam"]],
@@ -9752,6 +9781,8 @@ BedrockConfigParam = TypedDict("BedrockConfigParam", {
 Capability_CachingParam = TypedDict("Capability_CachingParam", {
 }, total=False)
 Capability_MaxOutputTokensParam = TypedDict("Capability_MaxOutputTokensParam", {
+}, total=False)
+Capability_MidConversationToolsParam = TypedDict("Capability_MidConversationToolsParam", {
 }, total=False)
 Capability_ReasoningParam = TypedDict("Capability_ReasoningParam", {
     "mode": Required["CapabilityReasoningMode"],
@@ -9920,7 +9951,7 @@ ModelSpecParam = TypedDict("ModelSpecParam", {
     "capabilities": Required[List["ModelSpec_CapabilityParam"]],
     "provider_model_id": Required[str],
 }, total=False)
-ModelSpec_CapabilityParam = Union["ModelSpec_Capability_TemperatureParam", "ModelSpec_Capability_TopPParam", "ModelSpec_Capability_TopKParam", "ModelSpec_Capability_StopSequencesParam", "ModelSpec_Capability_MaxOutputTokensParam", "ModelSpec_Capability_ReasoningParam", "ModelSpec_Capability_CachingParam", "ModelSpec_Capability_StreamingParam"]
+ModelSpec_CapabilityParam = Union["ModelSpec_Capability_TemperatureParam", "ModelSpec_Capability_TopPParam", "ModelSpec_Capability_TopKParam", "ModelSpec_Capability_StopSequencesParam", "ModelSpec_Capability_MaxOutputTokensParam", "ModelSpec_Capability_ReasoningParam", "ModelSpec_Capability_CachingParam", "ModelSpec_Capability_StreamingParam", "ModelSpec_Capability_MidConversationToolsParam"]
 NotificationDestinationParam = Union["NotificationDestination_EmailParam"]
 ObjectiveEpisodicConfigParam = TypedDict("ObjectiveEpisodicConfigParam", {
     "key": Required[str],
@@ -10501,6 +10532,10 @@ ModelSpec_Capability_StreamingParam = TypedDict("ModelSpec_Capability_StreamingP
     "type": Required[Literal["streaming"]],
     "streaming": Required["Capability_StreamingParam"],
 }, total=False)
+ModelSpec_Capability_MidConversationToolsParam = TypedDict("ModelSpec_Capability_MidConversationToolsParam", {
+    "type": Required[Literal["midConversationTools"]],
+    "mid_conversation_tools": Required["Capability_MidConversationToolsParam"],
+}, total=False)
 RevisionSnapshot_AgentParam = TypedDict("RevisionSnapshot_AgentParam", {
     "type": Required[Literal["agent"]],
     "agent": Required["AgentParam"],
@@ -10823,6 +10858,8 @@ _FIELDS_AgentScheduleSpec: Dict[str, Any] = {
     "firstUserMessageData": ("firstUserMessageData", None),
     "completion_notification": ("completionNotification", (lambda _v: _encode_AgentScheduleSpec_CompletionNotification(_v))),
     "completionNotification": ("completionNotification", (lambda _v: _encode_AgentScheduleSpec_CompletionNotification(_v))),
+    "episodic_memory_key": ("episodicMemoryKey", None),
+    "episodicMemoryKey": ("episodicMemoryKey", None),
 }
 
 def _encode_AgentScheduleSpec(data: Any) -> Any:
@@ -11415,6 +11452,8 @@ def _encode_ModelSpec_Capability(data: Any) -> Any:
         return (lambda _v: _encode_ModelSpec_Capability_Caching(_v))(data)
     if tag == "streaming":
         return (lambda _v: _encode_ModelSpec_Capability_Streaming(_v))(data)
+    if tag == "midConversationTools":
+        return (lambda _v: _encode_ModelSpec_Capability_MidConversationTools(_v))(data)
     return data
 
 def _encode_NotificationDestination(data: Any) -> Any:
@@ -12815,6 +12854,15 @@ _FIELDS_ModelSpec_Capability_Streaming: Dict[str, Any] = {
 
 def _encode_ModelSpec_Capability_Streaming(data: Any) -> Any:
     return _encode_fields(_FIELDS_ModelSpec_Capability_Streaming, data)
+
+_FIELDS_ModelSpec_Capability_MidConversationTools: Dict[str, Any] = {
+    "type": ("type", None),
+    "mid_conversation_tools": ("midConversationTools", None),
+    "midConversationTools": ("midConversationTools", None),
+}
+
+def _encode_ModelSpec_Capability_MidConversationTools(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ModelSpec_Capability_MidConversationTools, data)
 
 _FIELDS_RevisionSnapshot_Agent: Dict[str, Any] = {
     "type": ("type", None),
