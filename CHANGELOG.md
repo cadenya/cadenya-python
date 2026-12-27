@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/cadenya/cadenya-python/compare/v1.16.0...v1.17.0) (2026-12-27)
+
+
+### Features
+
+* add the schedule episodic memory key ([#52](https://github.com/cadenya/cadenya-python/issues/52)) ([946d7cf](https://github.com/cadenya/cadenya-python/commit/946d7cf3fc5039e3f30d3877a29bd6ff16598d81))
+
 ## [1.16.0](https://github.com/cadenya/cadenya-python/compare/v1.15.0...v1.16.0) (2026-12-25)
 
 
