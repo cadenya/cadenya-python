@@ -442,6 +442,100 @@ class AgentInfo:
             created_by=None if data.get("createdBy") is None else Profile._from_json(data.get("createdBy")),
         )
 
+AgentJudgeState = Literal["STATE_UNSPECIFIED", "STATE_DISABLED", "STATE_ENABLED", "STATE_ARCHIVED"]
+
+
+@dataclass
+class AgentJudge:
+    metadata: ResourceMetadata
+    spec: AgentJudgeSpec
+    info: AgentJudgeInfo
+    state: AgentJudgeState
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentJudge":
+        return AgentJudge(
+            metadata=None if _req(data, "AgentJudge", "metadata") is None else ResourceMetadata._from_json(_req(data, "AgentJudge", "metadata")),
+            spec=None if _req(data, "AgentJudge", "spec") is None else AgentJudgeSpec._from_json(_req(data, "AgentJudge", "spec")),
+            info=None if _req(data, "AgentJudge", "info") is None else AgentJudgeInfo._from_json(_req(data, "AgentJudge", "info")),
+            state=_req(data, "AgentJudge", "state"),
+        )
+
+
+@dataclass
+class AgentJudgeInfo:
+    agent_id: str
+    models: List[ResourceMetadata]
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentJudgeInfo":
+        return AgentJudgeInfo(
+            agent_id=_req(data, "AgentJudgeInfo", "agentId"),
+            models=None if _req(data, "AgentJudgeInfo", "models") is None else [ResourceMetadata._from_json(item) for item in (_req(data, "AgentJudgeInfo", "models"))],
+        )
+
+
+@dataclass
+class AgentJudgeRubric:
+    criterion: str
+    levels: List[AgentJudgeRubric_Level]
+    flag_below: int
+    not_applicable: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentJudgeRubric":
+        return AgentJudgeRubric(
+            criterion=_req(data, "AgentJudgeRubric", "criterion"),
+            not_applicable=data.get("notApplicable"),
+            levels=None if _req(data, "AgentJudgeRubric", "levels") is None else [AgentJudgeRubric_Level._from_json(item) for item in (_req(data, "AgentJudgeRubric", "levels"))],
+            flag_below=_req(data, "AgentJudgeRubric", "flagBelow"),
+        )
+
+
+@dataclass
+class AgentJudgeRubric_Level:
+    name: str
+    description: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentJudgeRubric_Level":
+        return AgentJudgeRubric_Level(
+            name=_req(data, "AgentJudgeRubric_Level", "name"),
+            description=_req(data, "AgentJudgeRubric_Level", "description"),
+        )
+
+
+@dataclass
+class AgentJudgeSpec:
+    trigger: AgentJudgeTrigger
+    rubric: AgentJudgeRubric
+    model_configs: List[AgentVariationSpec_ModelConfig]
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentJudgeSpec":
+        return AgentJudgeSpec(
+            trigger=None if _req(data, "AgentJudgeSpec", "trigger") is None else AgentJudgeTrigger._from_json(_req(data, "AgentJudgeSpec", "trigger")),
+            rubric=None if _req(data, "AgentJudgeSpec", "rubric") is None else AgentJudgeRubric._from_json(_req(data, "AgentJudgeSpec", "rubric")),
+            model_configs=None if _req(data, "AgentJudgeSpec", "modelConfigs") is None else [AgentVariationSpec_ModelConfig._from_json(item) for item in (_req(data, "AgentJudgeSpec", "modelConfigs"))],
+        )
+
+AgentJudgeTriggerType = Literal["TYPE_UNSPECIFIED", "TYPE_MANUAL", "TYPE_IDLE"]
+
+
+@dataclass
+class AgentJudgeTrigger:
+    type: AgentJudgeTriggerType
+    sampling_percentage: Optional[float] = None
+    max_judgements_per_objective: Optional[int] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentJudgeTrigger":
+        return AgentJudgeTrigger(
+            type=_req(data, "AgentJudgeTrigger", "type"),
+            sampling_percentage=data.get("samplingPercentage"),
+            max_judgements_per_objective=data.get("maxJudgementsPerObjective"),
+        )
+
 AgentPoolState = Literal["AGENT_POOL_STATE_UNSPECIFIED", "AGENT_POOL_STATE_ACTIVE", "AGENT_POOL_STATE_INACTIVE", "AGENT_POOL_STATE_ARCHIVED"]
 
 
@@ -739,6 +833,7 @@ class AgentSpec:
     episodic_memory_ttl: Optional[str] = None
     always_include_subject_memories: Optional[bool] = None
     telemetry: Optional[AgentTelemetryConfig] = None
+    objective_idle_timeout: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "AgentSpec":
@@ -752,6 +847,7 @@ class AgentSpec:
             episodic_memory_ttl=data.get("episodicMemoryTtl"),
             always_include_subject_memories=data.get("alwaysIncludeSubjectMemories"),
             telemetry=None if data.get("telemetry") is None else AgentTelemetryConfig._from_json(data.get("telemetry")),
+            objective_idle_timeout=data.get("objectiveIdleTimeout"),
         )
 
 AgentTelemetryConfigContentCapture = Literal["CONTENT_CAPTURE_UNSPECIFIED", "CONTENT_CAPTURE_NONE", "CONTENT_CAPTURE_METADATA", "CONTENT_CAPTURE_FULL"]
@@ -958,6 +1054,21 @@ class ApproveToolCallRequest:
             workspace_id=data.get("workspaceId"),
             objective_id=data.get("objectiveId"),
             tool_call_id=data.get("toolCallId"),
+        )
+
+
+@dataclass
+class ArchiveAgentJudgeRequest:
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ArchiveAgentJudgeRequest":
+        return ArchiveAgentJudgeRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            id=data.get("id"),
         )
 
 
@@ -1262,6 +1373,17 @@ class Capability_Streaming:
 
 
 @dataclass
+class Capability_StructuredOutput:
+    """Native JSON Schema response formatting for objective output."""
+
+    pass
+
+    @staticmethod
+    def _from_json(data: Any) -> "Capability_StructuredOutput":
+        return Capability_StructuredOutput()
+
+
+@dataclass
 class Capability_Temperature:
     """Sampling temperature (ModelConfig.temperature)."""
 
@@ -1339,7 +1461,7 @@ class ClientTools:
 
 @dataclass
 class CompactObjectiveRequest:
-    """Compact objective request. Compaction is queued for a busy agent loop and starts immediately for a waiting objective."""
+    """Compact objective request. Compaction is queued for a busy agent loop and starts immediately for a waiting or idle objective."""
 
     workspace_id: Optional[str] = None
     objective_id: Optional[str] = None
@@ -1560,6 +1682,23 @@ class CreateAccountResourceMetadata:
             name=_req(data, "CreateAccountResourceMetadata", "name"),
             external_id=data.get("externalId"),
             labels=data.get("labels"),
+        )
+
+
+@dataclass
+class CreateAgentJudgeRequest:
+    metadata: CreateResourceMetadata
+    spec: AgentJudgeSpec
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "CreateAgentJudgeRequest":
+        return CreateAgentJudgeRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            metadata=None if _req(data, "CreateAgentJudgeRequest", "metadata") is None else CreateResourceMetadata._from_json(_req(data, "CreateAgentJudgeRequest", "metadata")),
+            spec=None if _req(data, "CreateAgentJudgeRequest", "spec") is None else AgentJudgeSpec._from_json(_req(data, "CreateAgentJudgeRequest", "spec")),
         )
 
 
@@ -2243,6 +2382,21 @@ class DisableAPIKeyRequest:
 
 
 @dataclass
+class DisableAgentJudgeRequest:
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "DisableAgentJudgeRequest":
+        return DisableAgentJudgeRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            id=data.get("id"),
+        )
+
+
+@dataclass
 class DisableModelRequest:
     """Disable model request"""
 
@@ -2295,6 +2449,21 @@ class EnableAPIKeyRequest:
 
 
 @dataclass
+class EnableAgentJudgeRequest:
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "EnableAgentJudgeRequest":
+        return EnableAgentJudgeRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            id=data.get("id"),
+        )
+
+
+@dataclass
 class EnableModelRequest:
     """Enable model request"""
 
@@ -2319,6 +2488,25 @@ class EnableTelemetryDestinationRequest:
         return EnableTelemetryDestinationRequest(
             workspace_id=data.get("workspaceId"),
             id=data.get("id"),
+        )
+
+
+@dataclass
+class FeedbackJudgement:
+    judge_id: Optional[str] = None
+    revision: Optional[str] = None
+    level_name: Optional[str] = None
+    window_id: Optional[str] = None
+    cutoff: Optional[int] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "FeedbackJudgement":
+        return FeedbackJudgement(
+            judge_id=data.get("judgeId"),
+            revision=data.get("revision"),
+            level_name=data.get("levelName"),
+            window_id=data.get("windowId"),
+            cutoff=data.get("cutoff"),
         )
 
 
@@ -2439,6 +2627,19 @@ class ListAgentFeedbackResponse:
     def _from_json(data: Any) -> "ListAgentFeedbackResponse":
         return ListAgentFeedbackResponse(
             items=None if _req(data, "ListAgentFeedbackResponse", "items") is None else [ObjectiveFeedback._from_json(item) for item in (_req(data, "ListAgentFeedbackResponse", "items"))],
+            pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
+        )
+
+
+@dataclass
+class ListAgentJudgesResponse:
+    items: List[AgentJudge]
+    pagination: Optional[Page] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "ListAgentJudgesResponse":
+        return ListAgentJudgesResponse(
+            items=None if _req(data, "ListAgentJudgesResponse", "items") is None else [AgentJudge._from_json(item) for item in (_req(data, "ListAgentJudgesResponse", "items"))],
             pagination=None if data.get("pagination") is None else Page._from_json(data.get("pagination")),
         )
 
@@ -3226,6 +3427,8 @@ class ModelPricingOverride:
             cached_input_price_per_million_tokens=data.get("cachedInputPricePerMillionTokens"),
         )
 
+ModelSpecType = Literal["TYPE_UNSPECIFIED", "TYPE_LLM", "TYPE_DECISION"]
+
 
 @dataclass
 class ModelSpec:
@@ -3237,11 +3440,13 @@ class ModelSpec:
     output_price_per_million_tokens: str
     capabilities: List[ModelSpec_Capability]
     provider_model_id: str
+    type: Optional[ModelSpecType] = None
     cached_input_price_per_million_tokens: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ModelSpec":
         return ModelSpec(
+            type=data.get("type"),
             provider=_req(data, "ModelSpec", "provider"),
             family=_req(data, "ModelSpec", "family"),
             max_input_tokens=_req(data, "ModelSpec", "maxInputTokens"),
@@ -3253,7 +3458,7 @@ class ModelSpec:
             provider_model_id=_req(data, "ModelSpec", "providerModelId"),
         )
 
-ModelSpec_Capability = Union["ModelSpec_Capability_Temperature", "ModelSpec_Capability_TopP", "ModelSpec_Capability_TopK", "ModelSpec_Capability_StopSequences", "ModelSpec_Capability_MaxOutputTokens", "ModelSpec_Capability_Reasoning", "ModelSpec_Capability_Caching", "ModelSpec_Capability_Streaming", "ModelSpec_Capability_MidConversationTools"]
+ModelSpec_Capability = Union["ModelSpec_Capability_Temperature", "ModelSpec_Capability_TopP", "ModelSpec_Capability_TopK", "ModelSpec_Capability_StopSequences", "ModelSpec_Capability_MaxOutputTokens", "ModelSpec_Capability_Reasoning", "ModelSpec_Capability_Caching", "ModelSpec_Capability_Streaming", "ModelSpec_Capability_MidConversationTools", "ModelSpec_Capability_StructuredOutput"]
 
 
 def _decode_ModelSpec_Capability(data: Any) -> Any:
@@ -3280,6 +3485,8 @@ def _decode_ModelSpec_Capability(data: Any) -> Any:
         return ModelSpec_Capability_Streaming._from_json(data)
     if tag == "midConversationTools":
         return ModelSpec_Capability_MidConversationTools._from_json(data)
+    if tag == "structuredOutput":
+        return ModelSpec_Capability_StructuredOutput._from_json(data)
     raise ValueError(f"ModelSpec_Capability: unknown type {tag!r}")
 
 NoticeLevel = Literal["LEVEL_UNSPECIFIED", "LEVEL_INFO", "LEVEL_WARN"]
@@ -3314,7 +3521,7 @@ def _decode_NotificationDestination(data: Any) -> Any:
         return NotificationDestination_Email._from_json(data)
     raise ValueError(f"NotificationDestination: unknown type {tag!r}")
 
-ObjectiveState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
+ObjectiveState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING", "OBJECTIVE_STATE_IDLE"]
 
 ObjectiveSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
 
@@ -3720,12 +3927,16 @@ class ObjectiveFeedbackData:
 @dataclass
 class ObjectiveFeedbackInfo:
     submitted_by: Profile
+    judgement: Optional[FeedbackJudgement] = None
+    reviewable: Optional[bool] = None
     objective: Optional[BareMetadata] = None
     agent_variation: Optional[BareMetadata] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ObjectiveFeedbackInfo":
         return ObjectiveFeedbackInfo(
+            judgement=None if data.get("judgement") is None else FeedbackJudgement._from_json(data.get("judgement")),
+            reviewable=data.get("reviewable"),
             submitted_by=None if _req(data, "ObjectiveFeedbackInfo", "submittedBy") is None else Profile._from_json(_req(data, "ObjectiveFeedbackInfo", "submittedBy")),
             objective=None if data.get("objective") is None else BareMetadata._from_json(data.get("objective")),
             agent_variation=None if data.get("agentVariation") is None else BareMetadata._from_json(data.get("agentVariation")),
@@ -3917,9 +4128,9 @@ def _decode_ObjectiveSkillSnapshot(data: Any) -> Any:
         return ObjectiveSkillSnapshot_ToolSetSkill._from_json(data)
     raise ValueError(f"ObjectiveSkillSnapshot: unknown type {tag!r}")
 
-ObjectiveStateChangedFromState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
+ObjectiveStateChangedFromState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING", "OBJECTIVE_STATE_IDLE"]
 
-ObjectiveStateChangedToState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
+ObjectiveStateChangedToState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING", "OBJECTIVE_STATE_IDLE"]
 
 
 @dataclass
@@ -4324,7 +4535,7 @@ class Profile:
             spec=None if _req(data, "Profile", "spec") is None else ProfileSpec._from_json(_req(data, "Profile", "spec")),
         )
 
-ProfileSpecType = Literal["PROFILE_TYPE_UNSPECIFIED", "PROFILE_TYPE_USER", "PROFILE_TYPE_API_KEY", "PROFILE_TYPE_SYSTEM"]
+ProfileSpecType = Literal["PROFILE_TYPE_UNSPECIFIED", "PROFILE_TYPE_USER", "PROFILE_TYPE_API_KEY", "PROFILE_TYPE_SYSTEM", "PROFILE_TYPE_JUDGE"]
 
 
 @dataclass
@@ -4753,7 +4964,7 @@ class RevisionInfo:
             resource_name=data.get("resourceName"),
         )
 
-RevisionSnapshot = Union["RevisionSnapshot_Agent", "RevisionSnapshot_AgentVariation", "RevisionSnapshot_AgentSkill", "RevisionSnapshot_MemoryLayer", "RevisionSnapshot_MemoryEntry", "RevisionSnapshot_ToolSet", "RevisionSnapshot_Tool", "RevisionSnapshot_ToolSetSkill", "RevisionSnapshot_ToolSetSecret", "RevisionSnapshot_WorkspaceSecret", "RevisionSnapshot_AiProviderKey", "RevisionSnapshot_Widget", "RevisionSnapshot_AgentPool", "RevisionSnapshot_AgentSchedule", "RevisionSnapshot_Model", "RevisionSnapshot_TelemetryDestination"]
+RevisionSnapshot = Union["RevisionSnapshot_Agent", "RevisionSnapshot_AgentVariation", "RevisionSnapshot_AgentSkill", "RevisionSnapshot_MemoryLayer", "RevisionSnapshot_MemoryEntry", "RevisionSnapshot_ToolSet", "RevisionSnapshot_Tool", "RevisionSnapshot_ToolSetSkill", "RevisionSnapshot_ToolSetSecret", "RevisionSnapshot_WorkspaceSecret", "RevisionSnapshot_AiProviderKey", "RevisionSnapshot_Widget", "RevisionSnapshot_AgentPool", "RevisionSnapshot_AgentSchedule", "RevisionSnapshot_Model", "RevisionSnapshot_TelemetryDestination", "RevisionSnapshot_AgentJudge"]
 
 
 def _decode_RevisionSnapshot(data: Any) -> Any:
@@ -4794,6 +5005,8 @@ def _decode_RevisionSnapshot(data: Any) -> Any:
         return RevisionSnapshot_Model._from_json(data)
     if tag == "telemetryDestination":
         return RevisionSnapshot_TelemetryDestination._from_json(data)
+    if tag == "agentJudge":
+        return RevisionSnapshot_AgentJudge._from_json(data)
     raise ValueError(f"RevisionSnapshot: unknown type {tag!r}")
 
 
@@ -4846,6 +5059,36 @@ class RotateWebhookEventsHmacSecretResponse:
     def _from_json(data: Any) -> "RotateWebhookEventsHmacSecretResponse":
         return RotateWebhookEventsHmacSecretResponse(
             webhook_events_hmac_secret=_req(data, "RotateWebhookEventsHmacSecretResponse", "webhookEventsHmacSecret"),
+        )
+
+
+@dataclass
+class RunAgentJudgeRequest:
+    objective_id: str
+    request_id: str
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+    id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RunAgentJudgeRequest":
+        return RunAgentJudgeRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            id=data.get("id"),
+            objective_id=_req(data, "RunAgentJudgeRequest", "objectiveId"),
+            request_id=_req(data, "RunAgentJudgeRequest", "requestId"),
+        )
+
+
+@dataclass
+class RunAgentJudgeResponse:
+    workflow_id: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "RunAgentJudgeResponse":
+        return RunAgentJudgeResponse(
+            workflow_id=_req(data, "RunAgentJudgeResponse", "workflowId"),
         )
 
 
@@ -6729,6 +6972,27 @@ class UpdateAccountResourceMetadata:
 
 
 @dataclass
+class UpdateAgentJudgeRequest:
+    update_mask: str
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+    id: Optional[str] = None
+    metadata: Optional[UpdateResourceMetadata] = None
+    spec: Optional[AgentJudgeSpec] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "UpdateAgentJudgeRequest":
+        return UpdateAgentJudgeRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            id=data.get("id"),
+            metadata=None if data.get("metadata") is None else UpdateResourceMetadata._from_json(data.get("metadata")),
+            spec=None if data.get("spec") is None else AgentJudgeSpec._from_json(data.get("spec")),
+            update_mask=_req(data, "UpdateAgentJudgeRequest", "updateMask"),
+        )
+
+
+@dataclass
 class UpdateAgentPoolRequest:
     """Update agent pool request"""
 
@@ -6906,7 +7170,7 @@ class UpdateMemoryLayerRequest:
 
 @dataclass
 class UpdateModelRequest:
-    """Update model request. update_mask must list leaf paths: metadata.name,  metadata.external_id, metadata.labels, spec.provider_model_id,  spec.provider, spec.family, spec.max_input_tokens, spec.max_output_tokens,  spec.capabilities, pricing_override.input_price_per_million_tokens,  pricing_override.output_price_per_million_tokens, and  pricing_override.cached_input_price_per_million_tokens. Synced models  (PROVENANCE_SYNCED_FROM_PROVIDER) reject metadata.name and spec.* paths.  spec price fields are never writable; price changes go through  pricing_override, where a masked-but-absent field clears the override.  Metadata and spec must be present when their respective paths are masked."""
+    """Update model request. update_mask must list leaf paths: metadata.name,  metadata.external_id, metadata.labels, spec.type, spec.provider_model_id,  spec.provider, spec.family, spec.max_input_tokens, spec.max_output_tokens,  spec.capabilities, pricing_override.input_price_per_million_tokens,  pricing_override.output_price_per_million_tokens, and  pricing_override.cached_input_price_per_million_tokens. Synced models  (PROVENANCE_SYNCED_FROM_PROVIDER) reject metadata.name and spec.* paths.  spec price fields are never writable; price changes go through  pricing_override, where a masked-but-absent field clears the override.  Metadata and spec must be present when their respective paths are masked."""
 
     workspace_id: Optional[str] = None
     id: Optional[str] = None
@@ -7742,19 +8006,6 @@ class RemoteSecretResponse:
 
 
 @dataclass
-class NotificationDestination_Email:
-    type: Literal["email"]
-    email: EmailNotificationDestination
-
-    @staticmethod
-    def _from_json(data: Any) -> "NotificationDestination_Email":
-        return NotificationDestination_Email(
-            type=_req(data, "NotificationDestination_Email", "type"),
-            email=None if _req(data, "NotificationDestination_Email", "email") is None else EmailNotificationDestination._from_json(_req(data, "NotificationDestination_Email", "email")),
-        )
-
-
-@dataclass
 class VariationAssignment_ToolId:
     type: Literal["toolId"]
     tool_id: str
@@ -7803,6 +8054,19 @@ class VariationAssignment_AgentPoolId:
         return VariationAssignment_AgentPoolId(
             type=_req(data, "VariationAssignment_AgentPoolId", "type"),
             agent_pool_id=_req(data, "VariationAssignment_AgentPoolId", "agentPoolId"),
+        )
+
+
+@dataclass
+class NotificationDestination_Email:
+    type: Literal["email"]
+    email: EmailNotificationDestination
+
+    @staticmethod
+    def _from_json(data: Any) -> "NotificationDestination_Email":
+        return NotificationDestination_Email(
+            type=_req(data, "NotificationDestination_Email", "type"),
+            email=None if _req(data, "NotificationDestination_Email", "email") is None else EmailNotificationDestination._from_json(_req(data, "NotificationDestination_Email", "email")),
         )
 
 
@@ -9293,6 +9557,19 @@ class ModelSpec_Capability_MidConversationTools:
 
 
 @dataclass
+class ModelSpec_Capability_StructuredOutput:
+    type: Literal["structuredOutput"]
+    structured_output: Capability_StructuredOutput
+
+    @staticmethod
+    def _from_json(data: Any) -> "ModelSpec_Capability_StructuredOutput":
+        return ModelSpec_Capability_StructuredOutput(
+            type=_req(data, "ModelSpec_Capability_StructuredOutput", "type"),
+            structured_output=None if _req(data, "ModelSpec_Capability_StructuredOutput", "structuredOutput") is None else Capability_StructuredOutput._from_json(_req(data, "ModelSpec_Capability_StructuredOutput", "structuredOutput")),
+        )
+
+
+@dataclass
 class CreateAndStreamObjectiveResponse_Objective:
     type: Literal["objective"]
     objective: Objective
@@ -9525,6 +9802,19 @@ class RevisionSnapshot_TelemetryDestination:
             telemetry_destination=None if _req(data, "RevisionSnapshot_TelemetryDestination", "telemetryDestination") is None else TelemetryDestination._from_json(_req(data, "RevisionSnapshot_TelemetryDestination", "telemetryDestination")),
         )
 
+
+@dataclass
+class RevisionSnapshot_AgentJudge:
+    type: Literal["agentJudge"]
+    agent_judge: AgentJudge
+
+    @staticmethod
+    def _from_json(data: Any) -> "RevisionSnapshot_AgentJudge":
+        return RevisionSnapshot_AgentJudge(
+            type=_req(data, "RevisionSnapshot_AgentJudge", "type"),
+            agent_judge=None if _req(data, "RevisionSnapshot_AgentJudge", "agentJudge") is None else AgentJudge._from_json(_req(data, "RevisionSnapshot_AgentJudge", "agentJudge")),
+        )
+
 WidgetSessionErrorReason = Literal["TOKEN_EXPIRED", "SESSION_REVOKED", "SESSION_EXPIRED", "SESSION_EXHAUSTED"]
 
 
@@ -9554,15 +9844,19 @@ AgentServiceListAgentsVariationSelectionMode = Literal["VARIATION_SELECTION_MODE
 
 AgentServiceListAgentFeedbackSentiment = Literal["FEEDBACK_SENTIMENT_UNSPECIFIED", "FEEDBACK_SENTIMENT_POSITIVE", "FEEDBACK_SENTIMENT_NEGATIVE"]
 
+AgentServiceListAgentFeedbackSubmittedByType = Literal["PROFILE_TYPE_UNSPECIFIED", "PROFILE_TYPE_USER", "PROFILE_TYPE_API_KEY", "PROFILE_TYPE_SYSTEM", "PROFILE_TYPE_JUDGE"]
+
 AddAgentVariationSkillRequestExecution2 = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
 
 UpdateAgentVariationSkillRequestExecution2 = Literal["SKILL_EXECUTION_UNSPECIFIED", "SKILL_EXECUTION_INLINE", "SKILL_EXECUTION_SUB_AGENT"]
 
 AgentServiceListAgentWebhookDeliveriesEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED", "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED", "OBJECTIVE_EVENT_TYPE_FEEDBACK_SUBMITTED"]
 
+ModelServiceListModelsType = Literal["TYPE_UNSPECIFIED", "TYPE_LLM", "TYPE_DECISION"]
+
 ModelServiceListModelsState = Literal["STATE_UNSPECIFIED", "STATE_ENABLED", "STATE_DISABLED"]
 
-ObjectiveServiceListObjectivesState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"]
+ObjectiveServiceListObjectivesState = Literal["OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING", "OBJECTIVE_STATE_IDLE"]
 
 CreateObjectiveRequestSubAgentInheritance2 = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
 
@@ -9644,6 +9938,35 @@ AgentParam = TypedDict("AgentParam", {
 AgentInfoParam = TypedDict("AgentInfoParam", {
     "created_by": "ProfileParam",
 }, total=False)
+AgentJudgeParam = TypedDict("AgentJudgeParam", {
+    "metadata": Required["ResourceMetadataParam"],
+    "spec": Required["AgentJudgeSpecParam"],
+    "info": Required["AgentJudgeInfoParam"],
+}, total=False)
+AgentJudgeInfoParam = TypedDict("AgentJudgeInfoParam", {
+    "agent_id": Required[str],
+    "models": Required[List["ResourceMetadataParam"]],
+}, total=False)
+AgentJudgeRubricParam = TypedDict("AgentJudgeRubricParam", {
+    "criterion": Required[str],
+    "not_applicable": str,
+    "levels": Required[List["AgentJudgeRubric_LevelParam"]],
+    "flag_below": Required[int],
+}, total=False)
+AgentJudgeRubric_LevelParam = TypedDict("AgentJudgeRubric_LevelParam", {
+    "name": Required[str],
+    "description": Required[str],
+}, total=False)
+AgentJudgeSpecParam = TypedDict("AgentJudgeSpecParam", {
+    "trigger": Required["AgentJudgeTriggerParam"],
+    "rubric": Required["AgentJudgeRubricParam"],
+    "model_configs": Required[List["AgentVariationSpec_ModelConfigParam"]],
+}, total=False)
+AgentJudgeTriggerParam = TypedDict("AgentJudgeTriggerParam", {
+    "type": Required["AgentJudgeTriggerType"],
+    "sampling_percentage": float,
+    "max_judgements_per_objective": int,
+}, total=False)
 AgentPoolParam = TypedDict("AgentPoolParam", {
     "metadata": Required["ResourceMetadataParam"],
     "spec": Required["AgentPoolSpecParam"],
@@ -9714,6 +10037,7 @@ AgentSpecParam = TypedDict("AgentSpecParam", {
     "episodic_memory_ttl": str,
     "always_include_subject_memories": bool,
     "telemetry": "AgentTelemetryConfigParam",
+    "objective_idle_timeout": str,
 }, total=False)
 AgentTelemetryConfigParam = TypedDict("AgentTelemetryConfigParam", {
     "content_capture": "AgentTelemetryConfigContentCapture",
@@ -9791,6 +10115,8 @@ Capability_StopSequencesParam = TypedDict("Capability_StopSequencesParam", {
     "limit": Required[int],
 }, total=False)
 Capability_StreamingParam = TypedDict("Capability_StreamingParam", {
+}, total=False)
+Capability_StructuredOutputParam = TypedDict("Capability_StructuredOutputParam", {
 }, total=False)
 Capability_TemperatureParam = TypedDict("Capability_TemperatureParam", {
 }, total=False)
@@ -9941,6 +10267,7 @@ ModelPricingOverrideParam = TypedDict("ModelPricingOverrideParam", {
     "cached_input_price_per_million_tokens": str,
 }, total=False)
 ModelSpecParam = TypedDict("ModelSpecParam", {
+    "type": "ModelSpecType",
     "provider": Required[str],
     "family": Required[str],
     "max_input_tokens": Required[int],
@@ -9951,7 +10278,7 @@ ModelSpecParam = TypedDict("ModelSpecParam", {
     "capabilities": Required[List["ModelSpec_CapabilityParam"]],
     "provider_model_id": Required[str],
 }, total=False)
-ModelSpec_CapabilityParam = Union["ModelSpec_Capability_TemperatureParam", "ModelSpec_Capability_TopPParam", "ModelSpec_Capability_TopKParam", "ModelSpec_Capability_StopSequencesParam", "ModelSpec_Capability_MaxOutputTokensParam", "ModelSpec_Capability_ReasoningParam", "ModelSpec_Capability_CachingParam", "ModelSpec_Capability_StreamingParam", "ModelSpec_Capability_MidConversationToolsParam"]
+ModelSpec_CapabilityParam = Union["ModelSpec_Capability_TemperatureParam", "ModelSpec_Capability_TopPParam", "ModelSpec_Capability_TopKParam", "ModelSpec_Capability_StopSequencesParam", "ModelSpec_Capability_MaxOutputTokensParam", "ModelSpec_Capability_ReasoningParam", "ModelSpec_Capability_CachingParam", "ModelSpec_Capability_StreamingParam", "ModelSpec_Capability_MidConversationToolsParam", "ModelSpec_Capability_StructuredOutputParam"]
 NotificationDestinationParam = Union["NotificationDestination_EmailParam"]
 ObjectiveEpisodicConfigParam = TypedDict("ObjectiveEpisodicConfigParam", {
     "key": Required[str],
@@ -9988,7 +10315,7 @@ ResourceMetadataParam = TypedDict("ResourceMetadataParam", {
     "external_id": Required[str],
     "labels": Required[Dict[str, str]],
 }, total=False)
-RevisionSnapshotParam = Union["RevisionSnapshot_AgentParam", "RevisionSnapshot_AgentVariationParam", "RevisionSnapshot_AgentSkillParam", "RevisionSnapshot_MemoryLayerParam", "RevisionSnapshot_MemoryEntryParam", "RevisionSnapshot_ToolSetParam", "RevisionSnapshot_ToolParam", "RevisionSnapshot_ToolSetSkillParam", "RevisionSnapshot_ToolSetSecretParam", "RevisionSnapshot_WorkspaceSecretParam", "RevisionSnapshot_AiProviderKeyParam", "RevisionSnapshot_WidgetParam", "RevisionSnapshot_AgentPoolParam", "RevisionSnapshot_AgentScheduleParam", "RevisionSnapshot_ModelParam", "RevisionSnapshot_TelemetryDestinationParam"]
+RevisionSnapshotParam = Union["RevisionSnapshot_AgentParam", "RevisionSnapshot_AgentVariationParam", "RevisionSnapshot_AgentSkillParam", "RevisionSnapshot_MemoryLayerParam", "RevisionSnapshot_MemoryEntryParam", "RevisionSnapshot_ToolSetParam", "RevisionSnapshot_ToolParam", "RevisionSnapshot_ToolSetSkillParam", "RevisionSnapshot_ToolSetSecretParam", "RevisionSnapshot_WorkspaceSecretParam", "RevisionSnapshot_AiProviderKeyParam", "RevisionSnapshot_WidgetParam", "RevisionSnapshot_AgentPoolParam", "RevisionSnapshot_AgentScheduleParam", "RevisionSnapshot_ModelParam", "RevisionSnapshot_TelemetryDestinationParam", "RevisionSnapshot_AgentJudgeParam"]
 Schedule_CalendarParam = TypedDict("Schedule_CalendarParam", {
     "second": List["Schedule_RangeParam"],
     "minute": List["Schedule_RangeParam"],
@@ -10279,10 +10606,6 @@ WorkspaceSecretSpecParam = TypedDict("WorkspaceSecretSpecParam", {
 WorkspaceSpecParam = TypedDict("WorkspaceSpecParam", {
     "description": str,
 }, total=False)
-NotificationDestination_EmailParam = TypedDict("NotificationDestination_EmailParam", {
-    "type": Required[Literal["email"]],
-    "email": Required["EmailNotificationDestinationParam"],
-}, total=False)
 VariationAssignment_ToolIdParam = TypedDict("VariationAssignment_ToolIdParam", {
     "type": Required[Literal["toolId"]],
     "tool_id": Required[str],
@@ -10298,6 +10621,10 @@ VariationAssignment_SubAgentIdParam = TypedDict("VariationAssignment_SubAgentIdP
 VariationAssignment_AgentPoolIdParam = TypedDict("VariationAssignment_AgentPoolIdParam", {
     "type": Required[Literal["agentPoolId"]],
     "agent_pool_id": Required[str],
+}, total=False)
+NotificationDestination_EmailParam = TypedDict("NotificationDestination_EmailParam", {
+    "type": Required[Literal["email"]],
+    "email": Required["EmailNotificationDestinationParam"],
 }, total=False)
 ToolSetAdapter_McpVariantParam = TypedDict("ToolSetAdapter_McpVariantParam", {
     "type": Required[Literal["mcp"]],
@@ -10536,6 +10863,10 @@ ModelSpec_Capability_MidConversationToolsParam = TypedDict("ModelSpec_Capability
     "type": Required[Literal["midConversationTools"]],
     "mid_conversation_tools": Required["Capability_MidConversationToolsParam"],
 }, total=False)
+ModelSpec_Capability_StructuredOutputParam = TypedDict("ModelSpec_Capability_StructuredOutputParam", {
+    "type": Required[Literal["structuredOutput"]],
+    "structured_output": Required["Capability_StructuredOutputParam"],
+}, total=False)
 RevisionSnapshot_AgentParam = TypedDict("RevisionSnapshot_AgentParam", {
     "type": Required[Literal["agent"]],
     "agent": Required["AgentParam"],
@@ -10599,6 +10930,10 @@ RevisionSnapshot_ModelParam = TypedDict("RevisionSnapshot_ModelParam", {
 RevisionSnapshot_TelemetryDestinationParam = TypedDict("RevisionSnapshot_TelemetryDestinationParam", {
     "type": Required[Literal["telemetryDestination"]],
     "telemetry_destination": Required["TelemetryDestinationParam"],
+}, total=False)
+RevisionSnapshot_AgentJudgeParam = TypedDict("RevisionSnapshot_AgentJudgeParam", {
+    "type": Required[Literal["agentJudge"]],
+    "agent_judge": Required["AgentJudgeParam"],
 }, total=False)
 
 # ---- request encoders (snake_case -> wire keys) ----
@@ -10780,6 +11115,66 @@ _DROP_AgentInfo = frozenset(("variationCount", "variation_count",))
 def _encode_AgentInfo(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentInfo, data, _DROP_AgentInfo)
 
+_FIELDS_AgentJudge: Dict[str, Any] = {
+    "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
+    "spec": ("spec", (lambda _v: _encode_AgentJudgeSpec(_v))),
+    "info": ("info", (lambda _v: _encode_AgentJudgeInfo(_v))),
+}
+
+_DROP_AgentJudge = frozenset(("state",))
+def _encode_AgentJudge(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentJudge, data, _DROP_AgentJudge)
+
+_FIELDS_AgentJudgeInfo: Dict[str, Any] = {
+    "agent_id": ("agentId", None),
+    "agentId": ("agentId", None),
+    "models": ("models", (lambda _v: [((lambda _v: _encode_ResourceMetadata(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+}
+
+def _encode_AgentJudgeInfo(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentJudgeInfo, data)
+
+_FIELDS_AgentJudgeRubric: Dict[str, Any] = {
+    "criterion": ("criterion", None),
+    "not_applicable": ("notApplicable", None),
+    "notApplicable": ("notApplicable", None),
+    "levels": ("levels", (lambda _v: [((lambda _v: _encode_AgentJudgeRubric_Level(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "flag_below": ("flagBelow", None),
+    "flagBelow": ("flagBelow", None),
+}
+
+def _encode_AgentJudgeRubric(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentJudgeRubric, data)
+
+_FIELDS_AgentJudgeRubric_Level: Dict[str, Any] = {
+    "name": ("name", None),
+    "description": ("description", None),
+}
+
+def _encode_AgentJudgeRubric_Level(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentJudgeRubric_Level, data)
+
+_FIELDS_AgentJudgeSpec: Dict[str, Any] = {
+    "trigger": ("trigger", (lambda _v: _encode_AgentJudgeTrigger(_v))),
+    "rubric": ("rubric", (lambda _v: _encode_AgentJudgeRubric(_v))),
+    "model_configs": ("modelConfigs", (lambda _v: [((lambda _v: _encode_AgentVariationSpec_ModelConfig(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "modelConfigs": ("modelConfigs", (lambda _v: [((lambda _v: _encode_AgentVariationSpec_ModelConfig(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+}
+
+def _encode_AgentJudgeSpec(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentJudgeSpec, data)
+
+_FIELDS_AgentJudgeTrigger: Dict[str, Any] = {
+    "type": ("type", None),
+    "sampling_percentage": ("samplingPercentage", None),
+    "samplingPercentage": ("samplingPercentage", None),
+    "max_judgements_per_objective": ("maxJudgementsPerObjective", None),
+    "maxJudgementsPerObjective": ("maxJudgementsPerObjective", None),
+}
+
+def _encode_AgentJudgeTrigger(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentJudgeTrigger, data)
+
 _FIELDS_AgentPool: Dict[str, Any] = {
     "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
     "spec": ("spec", (lambda _v: _encode_AgentPoolSpec(_v))),
@@ -10927,6 +11322,8 @@ _FIELDS_AgentSpec: Dict[str, Any] = {
     "always_include_subject_memories": ("alwaysIncludeSubjectMemories", None),
     "alwaysIncludeSubjectMemories": ("alwaysIncludeSubjectMemories", None),
     "telemetry": ("telemetry", (lambda _v: _encode_AgentTelemetryConfig(_v))),
+    "objective_idle_timeout": ("objectiveIdleTimeout", None),
+    "objectiveIdleTimeout": ("objectiveIdleTimeout", None),
 }
 
 def _encode_AgentSpec(data: Any) -> Any:
@@ -11412,6 +11809,7 @@ def _encode_ModelPricingOverride(data: Any) -> Any:
     return _encode_fields(_FIELDS_ModelPricingOverride, data)
 
 _FIELDS_ModelSpec: Dict[str, Any] = {
+    "type": ("type", None),
     "provider": ("provider", None),
     "family": ("family", None),
     "max_input_tokens": ("maxInputTokens", None),
@@ -11454,6 +11852,8 @@ def _encode_ModelSpec_Capability(data: Any) -> Any:
         return (lambda _v: _encode_ModelSpec_Capability_Streaming(_v))(data)
     if tag == "midConversationTools":
         return (lambda _v: _encode_ModelSpec_Capability_MidConversationTools(_v))(data)
+    if tag == "structuredOutput":
+        return (lambda _v: _encode_ModelSpec_Capability_StructuredOutput(_v))(data)
     return data
 
 def _encode_NotificationDestination(data: Any) -> Any:
@@ -11590,6 +11990,8 @@ def _encode_RevisionSnapshot(data: Any) -> Any:
         return (lambda _v: _encode_RevisionSnapshot_Model(_v))(data)
     if tag == "telemetryDestination":
         return (lambda _v: _encode_RevisionSnapshot_TelemetryDestination(_v))(data)
+    if tag == "agentJudge":
+        return (lambda _v: _encode_RevisionSnapshot_AgentJudge(_v))(data)
     return data
 
 _FIELDS_Schedule_Calendar: Dict[str, Any] = {
@@ -12323,14 +12725,6 @@ _FIELDS_WorkspaceSpec: Dict[str, Any] = {
 def _encode_WorkspaceSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_WorkspaceSpec, data)
 
-_FIELDS_NotificationDestination_Email: Dict[str, Any] = {
-    "type": ("type", None),
-    "email": ("email", (lambda _v: _encode_EmailNotificationDestination(_v))),
-}
-
-def _encode_NotificationDestination_Email(data: Any) -> Any:
-    return _encode_fields(_FIELDS_NotificationDestination_Email, data)
-
 _FIELDS_VariationAssignment_ToolId: Dict[str, Any] = {
     "type": ("type", None),
     "tool_id": ("toolId", None),
@@ -12366,6 +12760,14 @@ _FIELDS_VariationAssignment_AgentPoolId: Dict[str, Any] = {
 
 def _encode_VariationAssignment_AgentPoolId(data: Any) -> Any:
     return _encode_fields(_FIELDS_VariationAssignment_AgentPoolId, data)
+
+_FIELDS_NotificationDestination_Email: Dict[str, Any] = {
+    "type": ("type", None),
+    "email": ("email", (lambda _v: _encode_EmailNotificationDestination(_v))),
+}
+
+def _encode_NotificationDestination_Email(data: Any) -> Any:
+    return _encode_fields(_FIELDS_NotificationDestination_Email, data)
 
 _FIELDS_ToolSetAdapter_McpVariant: Dict[str, Any] = {
     "type": ("type", None),
@@ -12864,6 +13266,15 @@ _FIELDS_ModelSpec_Capability_MidConversationTools: Dict[str, Any] = {
 def _encode_ModelSpec_Capability_MidConversationTools(data: Any) -> Any:
     return _encode_fields(_FIELDS_ModelSpec_Capability_MidConversationTools, data)
 
+_FIELDS_ModelSpec_Capability_StructuredOutput: Dict[str, Any] = {
+    "type": ("type", None),
+    "structured_output": ("structuredOutput", None),
+    "structuredOutput": ("structuredOutput", None),
+}
+
+def _encode_ModelSpec_Capability_StructuredOutput(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ModelSpec_Capability_StructuredOutput, data)
+
 _FIELDS_RevisionSnapshot_Agent: Dict[str, Any] = {
     "type": ("type", None),
     "agent": ("agent", (lambda _v: _encode_Agent(_v))),
@@ -13003,4 +13414,13 @@ _FIELDS_RevisionSnapshot_TelemetryDestination: Dict[str, Any] = {
 
 def _encode_RevisionSnapshot_TelemetryDestination(data: Any) -> Any:
     return _encode_fields(_FIELDS_RevisionSnapshot_TelemetryDestination, data)
+
+_FIELDS_RevisionSnapshot_AgentJudge: Dict[str, Any] = {
+    "type": ("type", None),
+    "agent_judge": ("agentJudge", (lambda _v: _encode_AgentJudge(_v))),
+    "agentJudge": ("agentJudge", (lambda _v: _encode_AgentJudge(_v))),
+}
+
+def _encode_RevisionSnapshot_AgentJudge(data: Any) -> Any:
+    return _encode_fields(_FIELDS_RevisionSnapshot_AgentJudge, data)
 

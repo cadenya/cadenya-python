@@ -240,6 +240,7 @@ class Objectives:
         window_id: Optional[str] = None,
         since_event_id: Optional[str] = None,
         labels: Optional[str] = None,
+        judgement_feedback_id: Optional[str] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> SyncPage[types.ObjectiveEvent]:
         """List objective events"""
@@ -253,13 +254,14 @@ class Objectives:
             "windowId": window_id,
             "sinceEventId": since_event_id,
             "labels": labels,
+            "judgementFeedbackId": judgement_feedback_id,
         }
         _data = self._core.request("GET", _path, query=_query, request_options=request_options) or {}
         _items = decode_response("objectives.list_events", _data, lambda _d: [types.ObjectiveEvent._from_json(item) for item in (_d.get("items") or [])])
         _next_cursor = (((_data).get("pagination") or {})).get("nextCursor") or ""
 
         def _fetch(_cursor: str) -> SyncPage[types.ObjectiveEvent]:
-            return self.list_events(objective_id, workspace_id=workspace_id, limit=limit, cursor=_cursor, sort_order=sort_order, include_info=include_info, window_id=window_id, since_event_id=since_event_id, labels=labels, request_options=request_options)
+            return self.list_events(objective_id, workspace_id=workspace_id, limit=limit, cursor=_cursor, sort_order=sort_order, include_info=include_info, window_id=window_id, since_event_id=since_event_id, labels=labels, judgement_feedback_id=judgement_feedback_id, request_options=request_options)
 
         return SyncPage(_items, _next_cursor, _fetch)
 

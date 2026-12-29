@@ -7,6 +7,7 @@ from .profiles import Profiles
 from .workspaces import Workspaces
 from .agent_pools import AgentPools
 from .agents import Agents
+from .agent_judges import AgentJudges
 from .agent_schedules import AgentSchedules
 from .agent_skills import AgentSkills
 from .agent_variations import AgentVariations
