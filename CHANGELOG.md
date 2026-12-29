@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.0](https://github.com/cadenya/cadenya-python/compare/v1.17.0...v1.18.0) (2026-12-29)
+
+
+### Features
+
+* add agent judges, feedback filters, objective idle timeouts and model types ([#54](https://github.com/cadenya/cadenya-python/issues/54)) ([970cb89](https://github.com/cadenya/cadenya-python/commit/970cb89aade6c56f6dcddf165108ea14611d5710))
+
 ## [1.17.0](https://github.com/cadenya/cadenya-python/compare/v1.16.0...v1.17.0) (2026-12-27)
 
 
