@@ -10,6 +10,7 @@ from .._pagination import SyncPage
 from .._sse import Stream
 
 
+from .agent_judges import AgentJudges
 from .agent_schedules import AgentSchedules
 from .agent_skills import AgentSkills
 from .agent_variations import AgentVariations
@@ -17,6 +18,7 @@ from .agent_variations import AgentVariations
 class Agents:
     def __init__(self, core: Core) -> None:
         self._core = core
+        self.judges = AgentJudges(core)
         self.schedules = AgentSchedules(core)
         self.skills = AgentSkills(core)
         self.variations = AgentVariations(core)
@@ -93,6 +95,9 @@ class Agents:
         created_after: Optional[Union[str, datetime]] = None,
         created_before: Optional[Union[str, datetime]] = None,
         labels: Optional[str] = None,
+        submitted_by_type: Optional[types.AgentServiceListAgentFeedbackSubmittedByType] = None,
+        judge_id: Optional[str] = None,
+        reviewable_only: Optional[bool] = None,
         include_info: Optional[bool] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> SyncPage[types.ObjectiveFeedback]:
@@ -108,6 +113,9 @@ class Agents:
             "createdAfter": created_after,
             "createdBefore": created_before,
             "labels": labels,
+            "submittedByType": submitted_by_type,
+            "judgeId": judge_id,
+            "reviewableOnly": reviewable_only,
             "includeInfo": include_info,
         }
         _data = self._core.request("GET", _path, query=_query, request_options=request_options) or {}
@@ -115,7 +123,7 @@ class Agents:
         _next_cursor = (((_data).get("pagination") or {})).get("nextCursor") or ""
 
         def _fetch(_cursor: str) -> SyncPage[types.ObjectiveFeedback]:
-            return self.list_feedback(agent_id, workspace_id=workspace_id, limit=limit, cursor=_cursor, query=query, sentiment=sentiment, agent_variation_id=agent_variation_id, created_after=created_after, created_before=created_before, labels=labels, include_info=include_info, request_options=request_options)
+            return self.list_feedback(agent_id, workspace_id=workspace_id, limit=limit, cursor=_cursor, query=query, sentiment=sentiment, agent_variation_id=agent_variation_id, created_after=created_after, created_before=created_before, labels=labels, submitted_by_type=submitted_by_type, judge_id=judge_id, reviewable_only=reviewable_only, include_info=include_info, request_options=request_options)
 
         return SyncPage(_items, _next_cursor, _fetch)
 

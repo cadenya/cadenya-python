@@ -42,6 +42,7 @@ class Models:
         cursor: Optional[str] = None,
         prefix: Optional[str] = None,
         query: Optional[str] = None,
+        type: Optional[types.ModelServiceListModelsType] = None,
         state: Optional[types.ModelServiceListModelsState] = None,
         ai_provider_key_id: Optional[str] = None,
         is_assigned: Optional[bool] = None,
@@ -58,6 +59,7 @@ class Models:
             "cursor": cursor,
             "prefix": prefix,
             "query": query,
+            "type": type,
             "state": state,
             "aiProviderKeyId": ai_provider_key_id,
             "isAssigned": is_assigned,
@@ -70,7 +72,7 @@ class Models:
         _next_cursor = (((_data).get("pagination") or {})).get("nextCursor") or ""
 
         def _fetch(_cursor: str) -> SyncPage[types.Model]:
-            return self.list(workspace_id=workspace_id, limit=limit, cursor=_cursor, prefix=prefix, query=query, state=state, ai_provider_key_id=ai_provider_key_id, is_assigned=is_assigned, labels=labels, sort_order=sort_order, include_info=include_info, request_options=request_options)
+            return self.list(workspace_id=workspace_id, limit=limit, cursor=_cursor, prefix=prefix, query=query, type=type, state=state, ai_provider_key_id=ai_provider_key_id, is_assigned=is_assigned, labels=labels, sort_order=sort_order, include_info=include_info, request_options=request_options)
 
         return SyncPage(_items, _next_cursor, _fetch)
 

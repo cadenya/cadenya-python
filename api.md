@@ -248,7 +248,7 @@ client.agents.create(*, workspace_id=None, metadata, spec, default_variation=Non
 List feedback for an agent
 
 ```python
-client.agents.list_feedback(agent_id: str, *, workspace_id=None, limit=None, cursor=None, query=None, sentiment=None, agent_variation_id=None, created_after=None, created_before=None, labels=None, include_info=None) -> SyncPage[ObjectiveFeedback]
+client.agents.list_feedback(agent_id: str, *, workspace_id=None, limit=None, cursor=None, query=None, sentiment=None, agent_variation_id=None, created_after=None, created_before=None, labels=None, submitted_by_type=None, judge_id=None, reviewable_only=None, include_info=None) -> SyncPage[ObjectiveFeedback]
 ```
 List webhook deliveries
 
@@ -289,6 +289,49 @@ Unpublish an agent
 
 ```python
 client.agents.unpublish(id: str, *, workspace_id=None) -> Agent
+```
+
+## client.agents.judges
+
+List agent judges
+
+```python
+client.agents.judges.list(*, workspace_id=None, agent_id, limit=None, cursor=None, query=None, labels=None, include_archived=None, sort_order=None) -> SyncPage[AgentJudge]
+```
+Create an agent judge
+
+```python
+client.agents.judges.create(*, workspace_id=None, agent_id, metadata, spec) -> AgentJudge
+```
+Get an agent judge
+
+```python
+client.agents.judges.retrieve(id: str, *, workspace_id=None, agent_id) -> AgentJudge
+```
+Update an agent judge
+
+```python
+client.agents.judges.update(id: str, *, workspace_id=None, agent_id, metadata=None, spec=None, update_mask) -> AgentJudge
+```
+Run an enabled judge on an objective
+
+```python
+client.agents.judges.run(id: str, *, workspace_id=None, agent_id, objective_id, request_id) -> RunAgentJudgeResponse
+```
+Archive an agent judge
+
+```python
+client.agents.judges.archive(id: str, *, workspace_id=None, agent_id) -> AgentJudge
+```
+Disable an agent judge
+
+```python
+client.agents.judges.disable(id: str, *, workspace_id=None, agent_id) -> AgentJudge
+```
+Enable an agent judge
+
+```python
+client.agents.judges.enable(id: str, *, workspace_id=None, agent_id) -> AgentJudge
 ```
 
 ## client.agents.schedules
@@ -453,7 +496,7 @@ client.models.create(ai_provider_key_id: str, *, workspace_id=None, metadata, sp
 List models
 
 ```python
-client.models.list(*, workspace_id=None, limit=None, cursor=None, prefix=None, query=None, state=None, ai_provider_key_id=None, is_assigned=None, labels=None, sort_order=None, include_info=None) -> SyncPage[Model]
+client.models.list(*, workspace_id=None, limit=None, cursor=None, prefix=None, query=None, type=None, state=None, ai_provider_key_id=None, is_assigned=None, labels=None, sort_order=None, include_info=None) -> SyncPage[Model]
 ```
 Get a model by ID
 
@@ -582,7 +625,7 @@ client.objectives.respond_to_elicitation(objective_id: str, *, workspace_id=None
 List objective events
 
 ```python
-client.objectives.list_events(objective_id: str, *, workspace_id=None, limit=None, cursor=None, sort_order=None, include_info=None, window_id=None, since_event_id=None, labels=None) -> SyncPage[ObjectiveEvent]
+client.objectives.list_events(objective_id: str, *, workspace_id=None, limit=None, cursor=None, sort_order=None, include_info=None, window_id=None, since_event_id=None, labels=None, judgement_feedback_id=None) -> SyncPage[ObjectiveEvent]
 ```
 Stream objective events
 
