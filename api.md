@@ -255,6 +255,21 @@ List webhook deliveries
 ```python
 client.agents.list_webhook_deliveries(agent_id: str, *, workspace_id=None, cursor=None, limit=None, objective_id=None, event_type=None, labels=None) -> SyncPage[WebhookDelivery]
 ```
+Add a shared memory layer assignment
+
+```python
+client.agents.add_memory_layer_assignment(agent_id: str, *, workspace_id=None, memory_layer_id, access) -> Agent
+```
+Remove a shared memory layer assignment
+
+```python
+client.agents.remove_memory_layer_assignment(agent_id: str, *, workspace_id=None, memory_layer_id) -> Agent
+```
+Update a shared memory layer assignment
+
+```python
+client.agents.update_memory_layer_assignment(agent_id: str, *, workspace_id=None, memory_layer_id, access) -> Agent
+```
 Get an agent by ID
 
 ```python
@@ -529,7 +544,7 @@ client.models.swap_on_variations(*, workspace_id=None, model_swaps=None) -> None
 List memory layers
 
 ```python
-client.memory_layers.list(*, workspace_id=None, limit=None, cursor=None, prefix=None, query=None, agent_id=None, episodic_key_prefix=None, labels=None, tenant_id=None, subject_id=None, sort_order=None, include_info=None) -> SyncPage[MemoryLayer]
+client.memory_layers.list(*, workspace_id=None, scope=None, limit=None, cursor=None, prefix=None, query=None, agent_id=None, episodic_key_prefix=None, labels=None, tenant_id=None, subject_id=None, sort_order=None, include_info=None) -> SyncPage[MemoryLayer]
 ```
 Create a new memory layer
 
@@ -572,12 +587,12 @@ client.memory_layers.entries.retrieve(memory_layer_id: str, id: str, *, workspac
 Delete a memory entry
 
 ```python
-client.memory_layers.entries.delete(memory_layer_id: str, id: str, *, workspace_id=None) -> None
+client.memory_layers.entries.delete(memory_layer_id: str, id: str, *, workspace_id=None, expected_revision=None) -> None
 ```
 Update a memory entry
 
 ```python
-client.memory_layers.entries.update(memory_layer_id: str, id: str, *, workspace_id=None, metadata=None, spec=None, update_mask=None) -> MemoryEntryDetail
+client.memory_layers.entries.update(memory_layer_id: str, id: str, *, workspace_id=None, metadata=None, spec=None, update_mask=None, expected_revision=None) -> MemoryEntryDetail
 ```
 
 ## client.objectives
@@ -590,7 +605,7 @@ client.objectives.list(*, workspace_id=None, limit=None, cursor=None, agent_id=N
 Create a new objective
 
 ```python
-client.objectives.create(*, workspace_id=None, agent_id, variation_id=None, metadata=None, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, tracing_context=None) -> Objective
+client.objectives.create(*, workspace_id=None, agent_id, variation_id=None, metadata=None, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, tracing_context=None, attachments=None) -> Objective
 ```
 Get an objective by ID
 
@@ -626,6 +641,11 @@ List objective events
 
 ```python
 client.objectives.list_events(objective_id: str, *, workspace_id=None, limit=None, cursor=None, sort_order=None, include_info=None, window_id=None, since_event_id=None, labels=None, judgement_feedback_id=None) -> SyncPage[ObjectiveEvent]
+```
+Get an objective event attachment
+
+```python
+client.objectives.retrieve_event_attachment(objective_id: str, event_id: str, attachment_id: str, *, workspace_id=None) -> GetObjectiveEventAttachmentResponse
 ```
 Stream objective events
 
@@ -705,7 +725,7 @@ client.objectives.compact(objective_id: str, *, workspace_id=None, compaction_co
 Continue an objective
 
 ```python
-client.objectives.continue_(objective_id: str, *, workspace_id=None, message, enqueue=None) -> ContinueObjectiveResponse
+client.objectives.continue_(objective_id: str, *, workspace_id=None, message, enqueue=None, attachments=None) -> ContinueObjectiveResponse
 ```
 Interrupt an objective
 
@@ -715,7 +735,7 @@ client.objectives.interrupt(objective_id: str, *, workspace_id=None) -> Objectiv
 Create an objective and stream its events
 
 ```python
-client.objectives.create_and_stream(*, workspace_id=None, agent_id, variation_id=None, metadata, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, tracing_context=None, include_deltas=None, last_event_id=None) -> Stream[CreateAndStreamObjectiveResponse]
+client.objectives.create_and_stream(*, workspace_id=None, agent_id, variation_id=None, metadata, system_prompt_data=None, first_user_message=None, secrets=None, memory_cascade=None, first_user_message_data=None, episodic_memory=None, tenant=None, subject=None, pinned_parameters=None, client_tools=None, system_prompt=None, sub_agent_inheritance=None, tracing_context=None, attachments=None, include_deltas=None, last_event_id=None) -> Stream[CreateAndStreamObjectiveResponse]
 ```
 
 ## client.revisions

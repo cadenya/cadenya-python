@@ -21,6 +21,7 @@ class MemoryLayers:
         self,
         *,
         workspace_id: Optional[str] = None,
+        scope: Optional[types.MemoryServiceListMemoryLayersScope] = None,
         limit: Optional[int] = None,
         cursor: Optional[str] = None,
         prefix: Optional[str] = None,
@@ -38,6 +39,7 @@ class MemoryLayers:
         workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
         _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/memory_layers"
         _query = {
+            "scope": scope,
             "limit": limit,
             "cursor": cursor,
             "prefix": prefix,
@@ -55,7 +57,7 @@ class MemoryLayers:
         _next_cursor = (((_data).get("pagination") or {})).get("nextCursor") or ""
 
         def _fetch(_cursor: str) -> SyncPage[types.MemoryLayer]:
-            return self.list(workspace_id=workspace_id, limit=limit, cursor=_cursor, prefix=prefix, query=query, agent_id=agent_id, episodic_key_prefix=episodic_key_prefix, labels=labels, tenant_id=tenant_id, subject_id=subject_id, sort_order=sort_order, include_info=include_info, request_options=request_options)
+            return self.list(workspace_id=workspace_id, scope=scope, limit=limit, cursor=_cursor, prefix=prefix, query=query, agent_id=agent_id, episodic_key_prefix=episodic_key_prefix, labels=labels, tenant_id=tenant_id, subject_id=subject_id, sort_order=sort_order, include_info=include_info, request_options=request_options)
 
         return SyncPage(_items, _next_cursor, _fetch)
 

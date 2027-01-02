@@ -89,12 +89,16 @@ class MemoryEntries:
         id: str,
         *,
         workspace_id: Optional[str] = None,
+        expected_revision: Optional[str] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> None:
         """Delete a memory entry"""
         workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
         _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/memory_layers/{path_param('memoryLayerId', memory_layer_id)}/entries/{path_param('id', id)}"
-        self._core.request("DELETE", _path, expects_body=False, request_options=request_options)
+        _query = {
+            "expectedRevision": expected_revision,
+        }
+        self._core.request("DELETE", _path, query=_query, expects_body=False, request_options=request_options)
         return None
 
     def update(
@@ -106,6 +110,7 @@ class MemoryEntries:
         metadata: Optional[types.UpdateResourceMetadataParam] = None,
         spec: Optional[types.MemoryEntryUpdateSpecParam] = None,
         update_mask: Optional[str] = None,
+        expected_revision: Optional[str] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> types.MemoryEntryDetail:
         """Update a memory entry"""
@@ -115,6 +120,7 @@ class MemoryEntries:
             "metadata": (lambda _v: types._encode_UpdateResourceMetadata(_v))(metadata),
             "spec": (lambda _v: types._encode_MemoryEntryUpdateSpec(_v))(spec),
             "updateMask": update_mask,
+            "expectedRevision": expected_revision,
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
         _data = self._core.request("PATCH", _path, body=_body, request_options=request_options)
