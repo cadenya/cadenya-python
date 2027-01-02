@@ -158,6 +158,64 @@ class Agents:
 
         return SyncPage(_items, _next_cursor, _fetch)
 
+    def add_memory_layer_assignment(
+        self,
+        agent_id: str,
+        *,
+        memory_layer_id: str,
+        access: types.AddAgentMemoryLayerAssignmentRequestAccess2,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.Agent:
+        """Add a shared memory layer assignment"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}:addMemoryLayer"
+        _body = {
+            "memoryLayerId": memory_layer_id,
+            "access": access,
+        }
+        _body = {_k: _v for _k, _v in _body.items() if _v is not None}
+        _data = self._core.request("POST", _path, body=_body, request_options=request_options)
+        return decode_response("agents.add_memory_layer_assignment", _data, lambda _d: types.Agent._from_json(_d))
+
+    def remove_memory_layer_assignment(
+        self,
+        agent_id: str,
+        *,
+        memory_layer_id: str,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.Agent:
+        """Remove a shared memory layer assignment"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}:removeMemoryLayer"
+        _body = {
+            "memoryLayerId": memory_layer_id,
+        }
+        _body = {_k: _v for _k, _v in _body.items() if _v is not None}
+        _data = self._core.request("POST", _path, body=_body, request_options=request_options)
+        return decode_response("agents.remove_memory_layer_assignment", _data, lambda _d: types.Agent._from_json(_d))
+
+    def update_memory_layer_assignment(
+        self,
+        agent_id: str,
+        *,
+        memory_layer_id: str,
+        access: types.UpdateAgentMemoryLayerAssignmentRequestAccess2,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.Agent:
+        """Update a shared memory layer assignment"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/agents/{path_param('agentId', agent_id)}:updateMemoryLayer"
+        _body = {
+            "memoryLayerId": memory_layer_id,
+            "access": access,
+        }
+        _body = {_k: _v for _k, _v in _body.items() if _v is not None}
+        _data = self._core.request("POST", _path, body=_body, request_options=request_options)
+        return decode_response("agents.update_memory_layer_assignment", _data, lambda _d: types.Agent._from_json(_d))
+
     def retrieve(
         self,
         id: str,

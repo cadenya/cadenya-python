@@ -82,6 +82,7 @@ class Objectives:
         system_prompt: Optional[str] = None,
         sub_agent_inheritance: Optional[types.CreateObjectiveRequestSubAgentInheritance2] = None,
         tracing_context: Optional[types.TracingContextParam] = None,
+        attachments: Optional[List[types.AttachmentInputParam]] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> types.Objective:
         """Create a new objective"""
@@ -104,6 +105,7 @@ class Objectives:
             "systemPrompt": system_prompt,
             "subAgentInheritance": sub_agent_inheritance,
             "tracingContext": (lambda _v: types._encode_TracingContext(_v))(tracing_context),
+            "attachments": (lambda _v: [((lambda _v: types._encode_AttachmentInput(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)(attachments),
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
         _data = self._core.request("POST", _path, body=_body, request_options=request_options)
@@ -264,6 +266,21 @@ class Objectives:
             return self.list_events(objective_id, workspace_id=workspace_id, limit=limit, cursor=_cursor, sort_order=sort_order, include_info=include_info, window_id=window_id, since_event_id=since_event_id, labels=labels, judgement_feedback_id=judgement_feedback_id, request_options=request_options)
 
         return SyncPage(_items, _next_cursor, _fetch)
+
+    def retrieve_event_attachment(
+        self,
+        objective_id: str,
+        event_id: str,
+        attachment_id: str,
+        *,
+        workspace_id: Optional[str] = None,
+        request_options: Optional[RequestOptions] = None,
+    ) -> types.GetObjectiveEventAttachmentResponse:
+        """Get an objective event attachment"""
+        workspace_id = self._core.resolve_default("workspaceId", "CADENYA_WORKSPACE_ID", workspace_id)
+        _path = f"/v1/workspaces/{path_param('workspaceId', workspace_id)}/objectives/{path_param('objectiveId', objective_id)}/events/{path_param('eventId', event_id)}/attachments/{path_param('attachmentId', attachment_id)}"
+        _data = self._core.request("GET", _path, request_options=request_options)
+        return decode_response("objectives.retrieve_event_attachment", _data, lambda _d: types.GetObjectiveEventAttachmentResponse._from_json(_d))
 
     def stream_events(
         self,
@@ -579,6 +596,7 @@ class Objectives:
         message: str,
         workspace_id: Optional[str] = None,
         enqueue: Optional[bool] = None,
+        attachments: Optional[List[types.AttachmentInputParam]] = None,
         request_options: Optional[RequestOptions] = None,
     ) -> types.ContinueObjectiveResponse:
         """Continue an objective"""
@@ -587,6 +605,7 @@ class Objectives:
         _body = {
             "message": message,
             "enqueue": enqueue,
+            "attachments": (lambda _v: [((lambda _v: types._encode_AttachmentInput(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)(attachments),
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}
         _data = self._core.request("POST", _path, body=_body, request_options=request_options)
@@ -625,6 +644,7 @@ class Objectives:
         system_prompt: Optional[str] = None,
         sub_agent_inheritance: Optional[types.CreateAndStreamObjectiveRequestSubAgentInheritance2] = None,
         tracing_context: Optional[types.TracingContextParam] = None,
+        attachments: Optional[List[types.AttachmentInputParam]] = None,
         include_deltas: Optional[bool] = None,
         last_event_id: Optional[str] = None,
         request_options: Optional[RequestOptions] = None,
@@ -649,6 +669,7 @@ class Objectives:
             "systemPrompt": system_prompt,
             "subAgentInheritance": sub_agent_inheritance,
             "tracingContext": (lambda _v: types._encode_TracingContext(_v))(tracing_context),
+            "attachments": (lambda _v: [((lambda _v: types._encode_AttachmentInput(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)(attachments),
             "includeDeltas": include_deltas,
         }
         _body = {_k: _v for _k, _v in _body.items() if _v is not None}

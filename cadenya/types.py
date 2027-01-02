@@ -347,6 +347,25 @@ class AddAPIKeyWorkspaceRequest:
             workspace_id=_req(data, "AddAPIKeyWorkspaceRequest", "workspaceId"),
         )
 
+AddAgentMemoryLayerAssignmentRequestAccess = Literal["ACCESS_UNSPECIFIED", "ACCESS_READ_ONLY", "ACCESS_READ_WRITE"]
+
+
+@dataclass
+class AddAgentMemoryLayerAssignmentRequest:
+    memory_layer_id: str
+    access: AddAgentMemoryLayerAssignmentRequestAccess
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "AddAgentMemoryLayerAssignmentRequest":
+        return AddAgentMemoryLayerAssignmentRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            memory_layer_id=_req(data, "AddAgentMemoryLayerAssignmentRequest", "memoryLayerId"),
+            access=_req(data, "AddAgentMemoryLayerAssignmentRequest", "access"),
+        )
+
 AddAgentVariationAssignmentRequest = Union["AddAgentVariationAssignmentRequest_ToolId", "AddAgentVariationAssignmentRequest_ToolSetId", "AddAgentVariationAssignmentRequest_SubAgentId", "AddAgentVariationAssignmentRequest_AgentPoolId"]
 
 
@@ -433,11 +452,13 @@ class AgentInfo:
     """AgentInfo contains simple information about an agent for display or quick reference"""
 
     variation_count: int
+    memory_layer_assignment_metadata: Optional[Dict[str, BareMetadata]] = None
     created_by: Optional[Profile] = None
 
     @staticmethod
     def _from_json(data: Any) -> "AgentInfo":
         return AgentInfo(
+            memory_layer_assignment_metadata=None if data.get("memoryLayerAssignmentMetadata") is None else {k: BareMetadata._from_json(v) for k, v in (data.get("memoryLayerAssignmentMetadata")).items()},
             variation_count=_req(data, "AgentInfo", "variationCount"),
             created_by=None if data.get("createdBy") is None else Profile._from_json(data.get("createdBy")),
         )
@@ -534,6 +555,23 @@ class AgentJudgeTrigger:
             type=_req(data, "AgentJudgeTrigger", "type"),
             sampling_percentage=data.get("samplingPercentage"),
             max_judgements_per_objective=data.get("maxJudgementsPerObjective"),
+        )
+
+AgentMemoryLayerAssignmentAccess = Literal["ACCESS_UNSPECIFIED", "ACCESS_READ_ONLY", "ACCESS_READ_WRITE"]
+
+
+@dataclass
+class AgentMemoryLayerAssignment:
+    """A shared layer made available to every variation of this agent."""
+
+    memory_layer_id: str
+    access: AgentMemoryLayerAssignmentAccess
+
+    @staticmethod
+    def _from_json(data: Any) -> "AgentMemoryLayerAssignment":
+        return AgentMemoryLayerAssignment(
+            memory_layer_id=_req(data, "AgentMemoryLayerAssignment", "memoryLayerId"),
+            access=_req(data, "AgentMemoryLayerAssignment", "access"),
         )
 
 AgentPoolState = Literal["AGENT_POOL_STATE_UNSPECIFIED", "AGENT_POOL_STATE_ACTIVE", "AGENT_POOL_STATE_INACTIVE", "AGENT_POOL_STATE_ARCHIVED"]
@@ -824,6 +862,7 @@ AgentSpecVariationSelectionMode = Literal["VARIATION_SELECTION_MODE_UNSPECIFIED"
 class AgentSpec:
     """Agent specification (user-provided configuration)"""
 
+    memory_layer_assignments: Optional[List[AgentMemoryLayerAssignment]] = None
     description: Optional[str] = None
     webhook_events_url: Optional[str] = None
     variation_selection_mode: Optional[AgentSpecVariationSelectionMode] = None
@@ -838,6 +877,7 @@ class AgentSpec:
     @staticmethod
     def _from_json(data: Any) -> "AgentSpec":
         return AgentSpec(
+            memory_layer_assignments=None if data.get("memoryLayerAssignments") is None else [AgentMemoryLayerAssignment._from_json(item) for item in (data.get("memoryLayerAssignments"))],
             description=data.get("description"),
             webhook_events_url=data.get("webhookEventsUrl"),
             variation_selection_mode=data.get("variationSelectionMode"),
@@ -1203,6 +1243,36 @@ class AssistantToolCall:
             tool_call_id=data.get("toolCallId"),
         )
 
+
+@dataclass
+class AttachmentInput:
+    """AttachmentInput references a completed, unused upload in this workspace.  Use CreateUpload and PUT the file before sending the message. Accepting  the message consumes the upload, even if the queued message is removed."""
+
+    upload_id: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "AttachmentInput":
+        return AttachmentInput(
+            upload_id=_req(data, "AttachmentInput", "uploadId"),
+        )
+
+
+@dataclass
+class AttachmentUsage:
+    """AttachmentUsage describes the files sent in a single model request,  including any files replayed from earlier messages in the context window.  Both token fields can be absent when attribution is unavailable."""
+
+    count: int
+    reported_tokens: Optional[int] = None
+    text_token_count: Optional[int] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "AttachmentUsage":
+        return AttachmentUsage(
+            count=_req(data, "AttachmentUsage", "count"),
+            reported_tokens=data.get("reportedTokens"),
+            text_token_count=data.get("textTokenCount"),
+        )
+
 AutoModeConfigPassingMode = Literal["PASSING_MODE_UNSPECIFIED", "PASSING_MODE_ALL", "PASSING_MODE_NONE", "PASSING_MODE_MOST"]
 
 
@@ -1309,6 +1379,19 @@ class Capability_Caching:
     @staticmethod
     def _from_json(data: Any) -> "Capability_Caching":
         return Capability_Caching()
+
+
+@dataclass
+class Capability_FileInput:
+    """Files accepted alongside text in objective user messages. Text input is  implicit for language models. Omit this capability for text-only models."""
+
+    media_types: List[str]
+
+    @staticmethod
+    def _from_json(data: Any) -> "Capability_FileInput":
+        return Capability_FileInput(
+            media_types=_req(data, "Capability_FileInput", "mediaTypes"),
+        )
 
 
 @dataclass
@@ -1566,7 +1649,7 @@ class Config_OpenAPI:
 
 @dataclass
 class ContextLengths:
-    """ContextLengths is the measured character length of each distinct component  of an iteration's assembled context window. Values are raw character  lengths of the component as assembled into the request — token estimates  are derived by the client against input_tokens (component share =  component length / sum of all lengths).   New components are added as new fields — wire-compatible; absent  components read as 0."""
+    """ContextLengths measures the UTF-8 byte length of each text component in  the assembled request. Divide each length by the sum of these lengths to  get its share of measured text. Files are tracked separately in AttachmentUsage."""
 
     system_prompt: int
     episodic_memory: int
@@ -1614,6 +1697,7 @@ class ContinueObjectiveRequest:
     workspace_id: Optional[str] = None
     objective_id: Optional[str] = None
     enqueue: Optional[bool] = None
+    attachments: Optional[List[AttachmentInput]] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ContinueObjectiveRequest":
@@ -1622,6 +1706,7 @@ class ContinueObjectiveRequest:
             objective_id=data.get("objectiveId"),
             message=_req(data, "ContinueObjectiveRequest", "message"),
             enqueue=data.get("enqueue"),
+            attachments=None if data.get("attachments") is None else [AttachmentInput._from_json(item) for item in (data.get("attachments"))],
         )
 
 ContinueObjectiveResponse = Union["ContinueObjectiveResponse_Event", "ContinueObjectiveResponse_QueuedAction"]
@@ -1820,6 +1905,7 @@ class CreateAndStreamObjectiveRequest:
     system_prompt: Optional[str] = None
     sub_agent_inheritance: Optional[CreateAndStreamObjectiveRequestSubAgentInheritance] = None
     tracing_context: Optional[TracingContext] = None
+    attachments: Optional[List[AttachmentInput]] = None
     include_deltas: Optional[bool] = None
 
     @staticmethod
@@ -1842,6 +1928,7 @@ class CreateAndStreamObjectiveRequest:
             system_prompt=data.get("systemPrompt"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
             tracing_context=None if data.get("tracingContext") is None else TracingContext._from_json(data.get("tracingContext")),
+            attachments=None if data.get("attachments") is None else [AttachmentInput._from_json(item) for item in (data.get("attachments"))],
             include_deltas=data.get("includeDeltas"),
         )
 
@@ -1971,6 +2058,7 @@ class CreateObjectiveRequest:
     system_prompt: Optional[str] = None
     sub_agent_inheritance: Optional[CreateObjectiveRequestSubAgentInheritance] = None
     tracing_context: Optional[TracingContext] = None
+    attachments: Optional[List[AttachmentInput]] = None
 
     @staticmethod
     def _from_json(data: Any) -> "CreateObjectiveRequest":
@@ -1992,6 +2080,7 @@ class CreateObjectiveRequest:
             system_prompt=data.get("systemPrompt"),
             sub_agent_inheritance=data.get("subAgentInheritance"),
             tracing_context=None if data.get("tracingContext") is None else TracingContext._from_json(data.get("tracingContext")),
+            attachments=None if data.get("attachments") is None else [AttachmentInput._from_json(item) for item in (data.get("attachments"))],
         )
 
 CreateObjectiveRequestSecretSubAgentInheritance = Literal["SUB_AGENT_INHERITANCE_NONE", "SUB_AGENT_INHERITANCE_DIRECT", "SUB_AGENT_INHERITANCE_ALL"]
@@ -2535,6 +2624,21 @@ class GetObjectiveDiagnosticsResponse:
     def _from_json(data: Any) -> "GetObjectiveDiagnosticsResponse":
         return GetObjectiveDiagnosticsResponse(
             diagnostics=None if _req(data, "GetObjectiveDiagnosticsResponse", "diagnostics") is None else ObjectiveDiagnostics._from_json(_req(data, "GetObjectiveDiagnosticsResponse", "diagnostics")),
+        )
+
+
+@dataclass
+class GetObjectiveEventAttachmentResponse:
+    attachment: ObjectiveAttachment
+    download_url: str
+    expires_at: datetime
+
+    @staticmethod
+    def _from_json(data: Any) -> "GetObjectiveEventAttachmentResponse":
+        return GetObjectiveEventAttachmentResponse(
+            attachment=None if _req(data, "GetObjectiveEventAttachmentResponse", "attachment") is None else ObjectiveAttachment._from_json(_req(data, "GetObjectiveEventAttachmentResponse", "attachment")),
+            download_url=_req(data, "GetObjectiveEventAttachmentResponse", "downloadUrl"),
+            expires_at=None if _req(data, "GetObjectiveEventAttachmentResponse", "expiresAt") is None else parse_datetime(_req(data, "GetObjectiveEventAttachmentResponse", "expiresAt")),
         )
 
 
@@ -3163,7 +3267,7 @@ class MCP_Annotations:
 
 @dataclass
 class MemoryEntry:
-    """MemoryEntry is a single keyed value within a MemoryLayer. Entries are  addressed by their key, which follows the S3 object key safe-character  convention (see MemoryEntrySpec.key for the full rule). Keys are unique  within a single layer; the same key may appear in multiple layers, in which  case the cascade walk determines which one wins for a given objective (most  specific layer first).   MemoryEntry is the summary shape, returned by ListMemoryEntries. It does  not carry the entry body — callers that need the body must fetch the entry  individually via GetMemoryEntry, which returns a MemoryEntryDetail."""
+    """MemoryEntry is a keyed value within a MemoryLayer. Keys are unique within  a layer. Its layer ID and entry ID identify the entry across key changes.   MemoryEntry is the summary shape, returned by ListMemoryEntries. It does  not carry the entry body — callers that need the body must fetch the entry  individually via GetMemoryEntry, which returns a MemoryEntryDetail."""
 
     metadata: ResourceMetadata
     spec: MemoryEntrySpec
@@ -3261,7 +3365,7 @@ class MemoryEntryUpdateSpec:
 
 @dataclass
 class MemoryLayer:
-    """MemoryLayer is a named container of memory entries that can be composed into  an objective's memory cascade. A layer belongs to an agent and can be narrowed  to a tenant, a subject and an episodic key.   See 'Memory cascade composition' above for how layers compose at lookup time."""
+    """MemoryLayer is a volume of keyed entries mounted on an objective. A shared  layer requires an agent assignment and can be used without episodic memory.  Scope determines which layers apply. Entries with the same key in different  layers are independent, each with its own memory://{memoryLayerId}/{memoryEntryId}  URI. For example, the agent can read both a general and a tenant-specific policy."""
 
     metadata: ResourceMetadata
     spec: MemoryLayerSpec
@@ -3296,23 +3400,27 @@ class MemoryLayerInfo:
             subject=None if data.get("subject") is None else SubjectReference._from_json(data.get("subject")),
         )
 
+MemoryLayerSpecScope = Literal["MEMORY_LAYER_SCOPE_UNSPECIFIED", "MEMORY_LAYER_SCOPE_AGENT", "MEMORY_LAYER_SCOPE_SHARED"]
+
 
 @dataclass
 class MemoryLayerSpec:
-    agent_id: str
-    episodic_key: str
+    scope: Optional[MemoryLayerSpecScope] = None
     description: Optional[str] = None
     expires_at: Optional[datetime] = None
+    agent_id: Optional[str] = None
+    episodic_key: Optional[str] = None
     tenant_id: Optional[str] = None
     subject_id: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "MemoryLayerSpec":
         return MemoryLayerSpec(
+            scope=data.get("scope"),
             description=data.get("description"),
             expires_at=None if data.get("expiresAt") is None else parse_datetime(data.get("expiresAt")),
-            agent_id=_req(data, "MemoryLayerSpec", "agentId"),
-            episodic_key=_req(data, "MemoryLayerSpec", "episodicKey"),
+            agent_id=data.get("agentId"),
+            episodic_key=data.get("episodicKey"),
             tenant_id=data.get("tenantId"),
             subject_id=data.get("subjectId"),
         )
@@ -3337,7 +3445,7 @@ class MemoryRead:
 
 @dataclass
 class MemoryReference:
-    """MemoryReference identifies a memory layer or a specific entry within  one, for composition into a memory cascade. Used on objectives (where  entry pinning is permitted).   memory_layer_id accepts both the canonical form (memlyr_…) and the  external-id form (external_id:my-custom-id). The same applies to  memory_entry_id when set."""
+    """MemoryReference mounts a layer or a single entry on an objective.  An entry URI uses the canonical IDs of these two resources.   memory_layer_id accepts both the canonical form (memlyr_…) and the  external-id form (external_id:my-custom-id). The same applies to  memory_entry_id when set."""
 
     memory_layer_id: str
     memory_entry_id: Optional[str] = None
@@ -3458,7 +3566,7 @@ class ModelSpec:
             provider_model_id=_req(data, "ModelSpec", "providerModelId"),
         )
 
-ModelSpec_Capability = Union["ModelSpec_Capability_Temperature", "ModelSpec_Capability_TopP", "ModelSpec_Capability_TopK", "ModelSpec_Capability_StopSequences", "ModelSpec_Capability_MaxOutputTokens", "ModelSpec_Capability_Reasoning", "ModelSpec_Capability_Caching", "ModelSpec_Capability_Streaming", "ModelSpec_Capability_MidConversationTools", "ModelSpec_Capability_StructuredOutput"]
+ModelSpec_Capability = Union["ModelSpec_Capability_Temperature", "ModelSpec_Capability_TopP", "ModelSpec_Capability_TopK", "ModelSpec_Capability_StopSequences", "ModelSpec_Capability_MaxOutputTokens", "ModelSpec_Capability_Reasoning", "ModelSpec_Capability_Caching", "ModelSpec_Capability_Streaming", "ModelSpec_Capability_MidConversationTools", "ModelSpec_Capability_StructuredOutput", "ModelSpec_Capability_FileInput"]
 
 
 def _decode_ModelSpec_Capability(data: Any) -> Any:
@@ -3487,6 +3595,8 @@ def _decode_ModelSpec_Capability(data: Any) -> Any:
         return ModelSpec_Capability_MidConversationTools._from_json(data)
     if tag == "structuredOutput":
         return ModelSpec_Capability_StructuredOutput._from_json(data)
+    if tag == "fileInput":
+        return ModelSpec_Capability_FileInput._from_json(data)
     raise ValueError(f"ModelSpec_Capability: unknown type {tag!r}")
 
 NoticeLevel = Literal["LEVEL_UNSPECIFIED", "LEVEL_INFO", "LEVEL_WARN"]
@@ -3578,6 +3688,27 @@ class Objective:
 
 
 @dataclass
+class ObjectiveAttachment:
+    """ObjectiveAttachment describes a file pinned to a user message. File  bytes and storage URLs are never included in conversation history."""
+
+    id: str
+    upload_id: str
+    filename: str
+    content_type: str
+    size_bytes: str
+
+    @staticmethod
+    def _from_json(data: Any) -> "ObjectiveAttachment":
+        return ObjectiveAttachment(
+            id=_req(data, "ObjectiveAttachment", "id"),
+            upload_id=_req(data, "ObjectiveAttachment", "uploadId"),
+            filename=_req(data, "ObjectiveAttachment", "filename"),
+            content_type=_req(data, "ObjectiveAttachment", "contentType"),
+            size_bytes=_req(data, "ObjectiveAttachment", "sizeBytes"),
+        )
+
+
+@dataclass
 class ObjectiveCancelled:
     """ObjectiveCancelled is the terminal event written when an objective is  cancelled. After this event, the objective is super-terminal: no further  iterations, compaction, or continuation are permitted."""
 
@@ -3658,11 +3789,12 @@ class ObjectiveContextWindowInfo:
 
 @dataclass
 class ObjectiveDiagnostics:
-    """Context-usage breakdown measured for a single iteration at request-assembly  time. It reports how much of the context window each component occupies so  tool parameters, memory cascades, and prompts can be tuned against real  token usage."""
+    """ObjectiveDiagnostics describes the input to one model call."""
 
     context_lengths: ContextLengths
     input_tokens: int
     cached_input_tokens: int
+    attachment_usage: Optional[AttachmentUsage] = None
 
     @staticmethod
     def _from_json(data: Any) -> "ObjectiveDiagnostics":
@@ -3670,6 +3802,7 @@ class ObjectiveDiagnostics:
             context_lengths=None if _req(data, "ObjectiveDiagnostics", "contextLengths") is None else ContextLengths._from_json(_req(data, "ObjectiveDiagnostics", "contextLengths")),
             input_tokens=_req(data, "ObjectiveDiagnostics", "inputTokens"),
             cached_input_tokens=_req(data, "ObjectiveDiagnostics", "cachedInputTokens"),
+            attachment_usage=None if data.get("attachmentUsage") is None else AttachmentUsage._from_json(data.get("attachmentUsage")),
         )
 
 ObjectiveElicitationState = Literal["OBJECTIVE_ELICITATION_STATE_UNSPECIFIED", "OBJECTIVE_ELICITATION_STATE_CREATED", "OBJECTIVE_ELICITATION_STATE_PENDING", "OBJECTIVE_ELICITATION_STATE_RESPONDED", "OBJECTIVE_ELICITATION_STATE_EXPIRED", "OBJECTIVE_ELICITATION_STATE_CANCELLED"]
@@ -4588,11 +4721,13 @@ class QueuedUserMessage:
     """QueuedUserMessage is a user message waiting to join the conversation."""
 
     content: str
+    attachments: Optional[List[ObjectiveAttachment]] = None
 
     @staticmethod
     def _from_json(data: Any) -> "QueuedUserMessage":
         return QueuedUserMessage(
             content=_req(data, "QueuedUserMessage", "content"),
+            attachments=None if data.get("attachments") is None else [ObjectiveAttachment._from_json(item) for item in (data.get("attachments"))],
         )
 
 
@@ -4666,6 +4801,21 @@ class RemoveAPIKeyWorkspaceRequest:
         return RemoveAPIKeyWorkspaceRequest(
             id=data.get("id"),
             workspace_id=_req(data, "RemoveAPIKeyWorkspaceRequest", "workspaceId"),
+        )
+
+
+@dataclass
+class RemoveAgentMemoryLayerAssignmentRequest:
+    memory_layer_id: str
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "RemoveAgentMemoryLayerAssignmentRequest":
+        return RemoveAgentMemoryLayerAssignmentRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            memory_layer_id=_req(data, "RemoveAgentMemoryLayerAssignmentRequest", "memoryLayerId"),
         )
 
 RemoveAgentVariationAssignmentRequest = Union["RemoveAgentVariationAssignmentRequest_ToolId", "RemoveAgentVariationAssignmentRequest_ToolSetId", "RemoveAgentVariationAssignmentRequest_SubAgentId", "RemoveAgentVariationAssignmentRequest_AgentPoolId"]
@@ -6991,6 +7141,25 @@ class UpdateAgentJudgeRequest:
             update_mask=_req(data, "UpdateAgentJudgeRequest", "updateMask"),
         )
 
+UpdateAgentMemoryLayerAssignmentRequestAccess = Literal["ACCESS_UNSPECIFIED", "ACCESS_READ_ONLY", "ACCESS_READ_WRITE"]
+
+
+@dataclass
+class UpdateAgentMemoryLayerAssignmentRequest:
+    memory_layer_id: str
+    access: UpdateAgentMemoryLayerAssignmentRequestAccess
+    workspace_id: Optional[str] = None
+    agent_id: Optional[str] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "UpdateAgentMemoryLayerAssignmentRequest":
+        return UpdateAgentMemoryLayerAssignmentRequest(
+            workspace_id=data.get("workspaceId"),
+            agent_id=data.get("agentId"),
+            memory_layer_id=_req(data, "UpdateAgentMemoryLayerAssignmentRequest", "memoryLayerId"),
+            access=_req(data, "UpdateAgentMemoryLayerAssignmentRequest", "access"),
+        )
+
 
 @dataclass
 class UpdateAgentPoolRequest:
@@ -7136,6 +7305,7 @@ class UpdateMemoryEntryRequest:
     metadata: Optional[UpdateResourceMetadata] = None
     spec: Optional[MemoryEntryUpdateSpec] = None
     update_mask: Optional[str] = None
+    expected_revision: Optional[str] = None
 
     @staticmethod
     def _from_json(data: Any) -> "UpdateMemoryEntryRequest":
@@ -7146,6 +7316,7 @@ class UpdateMemoryEntryRequest:
             metadata=None if data.get("metadata") is None else UpdateResourceMetadata._from_json(data.get("metadata")),
             spec=None if data.get("spec") is None else MemoryEntryUpdateSpec._from_json(data.get("spec")),
             update_mask=data.get("updateMask"),
+            expected_revision=data.get("expectedRevision"),
         )
 
 
@@ -7428,11 +7599,13 @@ class UploadSpec:
 @dataclass
 class UserMessage:
     content: str
+    attachments: Optional[List[ObjectiveAttachment]] = None
 
     @staticmethod
     def _from_json(data: Any) -> "UserMessage":
         return UserMessage(
             content=_req(data, "UserMessage", "content"),
+            attachments=None if data.get("attachments") is None else [ObjectiveAttachment._from_json(item) for item in (data.get("attachments"))],
         )
 
 VariationAssignment = Union["VariationAssignment_ToolId", "VariationAssignment_ToolSetId", "VariationAssignment_SubAgentId", "VariationAssignment_AgentPoolId"]
@@ -7606,6 +7779,25 @@ class Widget:
 
 
 @dataclass
+class WidgetAttachmentsSpec:
+    """WidgetAttachmentsSpec narrows the platform limits for visitor uploads.  The selected model must also support each requested media type."""
+
+    max_files_per_message: Optional[int] = None
+    max_file_size_bytes: Optional[int] = None
+    max_context_size_bytes: Optional[int] = None
+    media_types: Optional[List[str]] = None
+
+    @staticmethod
+    def _from_json(data: Any) -> "WidgetAttachmentsSpec":
+        return WidgetAttachmentsSpec(
+            max_files_per_message=data.get("maxFilesPerMessage"),
+            max_file_size_bytes=data.get("maxFileSizeBytes"),
+            max_context_size_bytes=data.get("maxContextSizeBytes"),
+            media_types=data.get("mediaTypes"),
+        )
+
+
+@dataclass
 class WidgetInfo:
     """WidgetInfo provides read-only server-derived data about a widget."""
 
@@ -7750,6 +7942,7 @@ class WidgetSpec:
     agent_id: str
     variation_id: Optional[str] = None
     origin_allowlist: Optional[List[str]] = None
+    attachments: Optional[WidgetAttachmentsSpec] = None
 
     @staticmethod
     def _from_json(data: Any) -> "WidgetSpec":
@@ -7757,6 +7950,7 @@ class WidgetSpec:
             agent_id=_req(data, "WidgetSpec", "agentId"),
             variation_id=data.get("variationId"),
             origin_allowlist=data.get("originAllowlist"),
+            attachments=None if data.get("attachments") is None else WidgetAttachmentsSpec._from_json(data.get("attachments")),
         )
 
 WorkspaceStatus = Literal["STATUS_ENABLED", "STATUS_DISABLED", "STATUS_ARCHIVED"]
@@ -9570,6 +9764,19 @@ class ModelSpec_Capability_StructuredOutput:
 
 
 @dataclass
+class ModelSpec_Capability_FileInput:
+    type: Literal["fileInput"]
+    file_input: Capability_FileInput
+
+    @staticmethod
+    def _from_json(data: Any) -> "ModelSpec_Capability_FileInput":
+        return ModelSpec_Capability_FileInput(
+            type=_req(data, "ModelSpec_Capability_FileInput", "type"),
+            file_input=None if _req(data, "ModelSpec_Capability_FileInput", "fileInput") is None else Capability_FileInput._from_json(_req(data, "ModelSpec_Capability_FileInput", "fileInput")),
+        )
+
+
+@dataclass
 class CreateAndStreamObjectiveResponse_Objective:
     type: Literal["objective"]
     objective: Objective
@@ -9852,6 +10059,12 @@ UpdateAgentVariationSkillRequestExecution2 = Literal["SKILL_EXECUTION_UNSPECIFIE
 
 AgentServiceListAgentWebhookDeliveriesEventType = Literal["OBJECTIVE_EVENT_TYPE_UNSPECIFIED", "OBJECTIVE_EVENT_TYPE_USER_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVAL_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_APPROVED", "OBJECTIVE_EVENT_TYPE_TOOL_DENIED", "OBJECTIVE_EVENT_TYPE_TOOL_CALLED", "OBJECTIVE_EVENT_TYPE_ERROR", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE", "OBJECTIVE_EVENT_TYPE_TOOL_RESULT", "OBJECTIVE_EVENT_TYPE_TOOL_ERROR", "OBJECTIVE_EVENT_TYPE_CONTEXT_WINDOW_COMPACTED", "OBJECTIVE_EVENT_TYPE_MEMORY_READ", "OBJECTIVE_EVENT_TYPE_CANCELLED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_SPAWNED", "OBJECTIVE_EVENT_TYPE_SUB_AGENT_UPDATED", "OBJECTIVE_EVENT_TYPE_FINALIZED", "OBJECTIVE_EVENT_TYPE_NOTICE", "OBJECTIVE_EVENT_TYPE_TIMED_OUT", "OBJECTIVE_EVENT_TYPE_REASONING", "OBJECTIVE_EVENT_TYPE_STATE_CHANGED", "OBJECTIVE_EVENT_TYPE_HEARTBEAT", "OBJECTIVE_EVENT_TYPE_INTERRUPTED", "OBJECTIVE_EVENT_TYPE_ASSISTANT_MESSAGE_DELTA", "OBJECTIVE_EVENT_TYPE_REASONING_DELTA", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_REQUESTED", "OBJECTIVE_EVENT_TYPE_TOOL_ELICITATION_RESPONDED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_STARTED", "OBJECTIVE_EVENT_TYPE_TOOL_TASK_FINISHED", "OBJECTIVE_EVENT_TYPE_SKILL_INVOKED", "OBJECTIVE_EVENT_TYPE_FEEDBACK_SUBMITTED"]
 
+AddAgentMemoryLayerAssignmentRequestAccess2 = Literal["ACCESS_UNSPECIFIED", "ACCESS_READ_ONLY", "ACCESS_READ_WRITE"]
+
+UpdateAgentMemoryLayerAssignmentRequestAccess2 = Literal["ACCESS_UNSPECIFIED", "ACCESS_READ_ONLY", "ACCESS_READ_WRITE"]
+
+MemoryServiceListMemoryLayersScope = Literal["MEMORY_LAYER_SCOPE_UNSPECIFIED", "MEMORY_LAYER_SCOPE_AGENT", "MEMORY_LAYER_SCOPE_SHARED"]
+
 ModelServiceListModelsType = Literal["TYPE_UNSPECIFIED", "TYPE_LLM", "TYPE_DECISION"]
 
 ModelServiceListModelsState = Literal["STATE_UNSPECIFIED", "STATE_ENABLED", "STATE_DISABLED"]
@@ -9967,6 +10180,10 @@ AgentJudgeTriggerParam = TypedDict("AgentJudgeTriggerParam", {
     "sampling_percentage": float,
     "max_judgements_per_objective": int,
 }, total=False)
+AgentMemoryLayerAssignmentParam = TypedDict("AgentMemoryLayerAssignmentParam", {
+    "memory_layer_id": Required[str],
+    "access": Required["AgentMemoryLayerAssignmentAccess"],
+}, total=False)
 AgentPoolParam = TypedDict("AgentPoolParam", {
     "metadata": Required["ResourceMetadataParam"],
     "spec": Required["AgentPoolSpecParam"],
@@ -10028,6 +10245,7 @@ AgentSkillSpecParam = TypedDict("AgentSkillSpecParam", {
     "frontmatter": "SkillFrontmatterParam",
 }, total=False)
 AgentSpecParam = TypedDict("AgentSpecParam", {
+    "memory_layer_assignments": List["AgentMemoryLayerAssignmentParam"],
     "description": str,
     "webhook_events_url": str,
     "variation_selection_mode": "AgentSpecVariationSelectionMode",
@@ -10088,6 +10306,9 @@ AgentVariationSpec_ProgressiveDiscoveryParam = TypedDict("AgentVariationSpec_Pro
     "max_tools": int,
     "hints": List[str],
 }, total=False)
+AttachmentInputParam = TypedDict("AttachmentInputParam", {
+    "upload_id": Required[str],
+}, total=False)
 AutoModeConfigParam = TypedDict("AutoModeConfigParam", {
     "questions": Required[List["AutoModeQuestionParam"]],
     "passing_mode": Required["AutoModeConfigPassingMode"],
@@ -10103,6 +10324,9 @@ BedrockConfigParam = TypedDict("BedrockConfigParam", {
     "region": str,
 }, total=False)
 Capability_CachingParam = TypedDict("Capability_CachingParam", {
+}, total=False)
+Capability_FileInputParam = TypedDict("Capability_FileInputParam", {
+    "media_types": Required[List[str]],
 }, total=False)
 Capability_MaxOutputTokensParam = TypedDict("Capability_MaxOutputTokensParam", {
 }, total=False)
@@ -10242,9 +10466,10 @@ MemoryLayerInfoParam = TypedDict("MemoryLayerInfoParam", {
     "created_by": "ProfileParam",
 }, total=False)
 MemoryLayerSpecParam = TypedDict("MemoryLayerSpecParam", {
+    "scope": "MemoryLayerSpecScope",
     "description": str,
-    "agent_id": Required[str],
-    "episodic_key": Required[str],
+    "agent_id": str,
+    "episodic_key": str,
 }, total=False)
 MemoryReferenceParam = TypedDict("MemoryReferenceParam", {
     "memory_layer_id": Required[str],
@@ -10278,7 +10503,7 @@ ModelSpecParam = TypedDict("ModelSpecParam", {
     "capabilities": Required[List["ModelSpec_CapabilityParam"]],
     "provider_model_id": Required[str],
 }, total=False)
-ModelSpec_CapabilityParam = Union["ModelSpec_Capability_TemperatureParam", "ModelSpec_Capability_TopPParam", "ModelSpec_Capability_TopKParam", "ModelSpec_Capability_StopSequencesParam", "ModelSpec_Capability_MaxOutputTokensParam", "ModelSpec_Capability_ReasoningParam", "ModelSpec_Capability_CachingParam", "ModelSpec_Capability_StreamingParam", "ModelSpec_Capability_MidConversationToolsParam", "ModelSpec_Capability_StructuredOutputParam"]
+ModelSpec_CapabilityParam = Union["ModelSpec_Capability_TemperatureParam", "ModelSpec_Capability_TopPParam", "ModelSpec_Capability_TopKParam", "ModelSpec_Capability_StopSequencesParam", "ModelSpec_Capability_MaxOutputTokensParam", "ModelSpec_Capability_ReasoningParam", "ModelSpec_Capability_CachingParam", "ModelSpec_Capability_StreamingParam", "ModelSpec_Capability_MidConversationToolsParam", "ModelSpec_Capability_StructuredOutputParam", "ModelSpec_Capability_FileInputParam"]
 NotificationDestinationParam = Union["NotificationDestination_EmailParam"]
 ObjectiveEpisodicConfigParam = TypedDict("ObjectiveEpisodicConfigParam", {
     "key": Required[str],
@@ -10576,6 +10801,12 @@ WidgetParam = TypedDict("WidgetParam", {
     "metadata": Required["ResourceMetadataParam"],
     "spec": Required["WidgetSpecParam"],
 }, total=False)
+WidgetAttachmentsSpecParam = TypedDict("WidgetAttachmentsSpecParam", {
+    "max_files_per_message": int,
+    "max_file_size_bytes": int,
+    "max_context_size_bytes": int,
+    "media_types": List[str],
+}, total=False)
 WidgetInfoParam = TypedDict("WidgetInfoParam", {
     "created_by": "ProfileParam",
 }, total=False)
@@ -10591,6 +10822,7 @@ WidgetSpecParam = TypedDict("WidgetSpecParam", {
     "agent_id": Required[str],
     "variation_id": str,
     "origin_allowlist": List[str],
+    "attachments": "WidgetAttachmentsSpecParam",
 }, total=False)
 WorkspaceSecretParam = TypedDict("WorkspaceSecretParam", {
     "metadata": Required["ResourceMetadataParam"],
@@ -10867,6 +11099,10 @@ ModelSpec_Capability_StructuredOutputParam = TypedDict("ModelSpec_Capability_Str
     "type": Required[Literal["structuredOutput"]],
     "structured_output": Required["Capability_StructuredOutputParam"],
 }, total=False)
+ModelSpec_Capability_FileInputParam = TypedDict("ModelSpec_Capability_FileInputParam", {
+    "type": Required[Literal["fileInput"]],
+    "file_input": Required["Capability_FileInputParam"],
+}, total=False)
 RevisionSnapshot_AgentParam = TypedDict("RevisionSnapshot_AgentParam", {
     "type": Required[Literal["agent"]],
     "agent": Required["AgentParam"],
@@ -11111,7 +11347,7 @@ _FIELDS_AgentInfo: Dict[str, Any] = {
     "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
 }
 
-_DROP_AgentInfo = frozenset(("variationCount", "variation_count",))
+_DROP_AgentInfo = frozenset(("memoryLayerAssignmentMetadata", "memory_layer_assignment_metadata", "variationCount", "variation_count",))
 def _encode_AgentInfo(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentInfo, data, _DROP_AgentInfo)
 
@@ -11174,6 +11410,15 @@ _FIELDS_AgentJudgeTrigger: Dict[str, Any] = {
 
 def _encode_AgentJudgeTrigger(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentJudgeTrigger, data)
+
+_FIELDS_AgentMemoryLayerAssignment: Dict[str, Any] = {
+    "memory_layer_id": ("memoryLayerId", None),
+    "memoryLayerId": ("memoryLayerId", None),
+    "access": ("access", None),
+}
+
+def _encode_AgentMemoryLayerAssignment(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AgentMemoryLayerAssignment, data)
 
 _FIELDS_AgentPool: Dict[str, Any] = {
     "metadata": ("metadata", (lambda _v: _encode_ResourceMetadata(_v))),
@@ -11306,6 +11551,8 @@ def _encode_AgentSkillSpec(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentSkillSpec, data)
 
 _FIELDS_AgentSpec: Dict[str, Any] = {
+    "memory_layer_assignments": ("memoryLayerAssignments", (lambda _v: [((lambda _v: _encode_AgentMemoryLayerAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
+    "memoryLayerAssignments": ("memoryLayerAssignments", (lambda _v: [((lambda _v: _encode_AgentMemoryLayerAssignment(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
     "description": ("description", None),
     "webhook_events_url": ("webhookEventsUrl", None),
     "webhookEventsUrl": ("webhookEventsUrl", None),
@@ -11436,6 +11683,14 @@ _FIELDS_AgentVariationSpec_ProgressiveDiscovery: Dict[str, Any] = {
 def _encode_AgentVariationSpec_ProgressiveDiscovery(data: Any) -> Any:
     return _encode_fields(_FIELDS_AgentVariationSpec_ProgressiveDiscovery, data)
 
+_FIELDS_AttachmentInput: Dict[str, Any] = {
+    "upload_id": ("uploadId", None),
+    "uploadId": ("uploadId", None),
+}
+
+def _encode_AttachmentInput(data: Any) -> Any:
+    return _encode_fields(_FIELDS_AttachmentInput, data)
+
 _FIELDS_AutoModeConfig: Dict[str, Any] = {
     "questions": ("questions", (lambda _v: [((lambda _v: _encode_AutoModeQuestion(_v)))(_i) for _i in _v] if isinstance(_v, list) else _v)),
     "passing_mode": ("passingMode", None),
@@ -11468,6 +11723,14 @@ _FIELDS_BedrockConfig: Dict[str, Any] = {
 
 def _encode_BedrockConfig(data: Any) -> Any:
     return _encode_fields(_FIELDS_BedrockConfig, data)
+
+_FIELDS_Capability_FileInput: Dict[str, Any] = {
+    "media_types": ("mediaTypes", None),
+    "mediaTypes": ("mediaTypes", None),
+}
+
+def _encode_Capability_FileInput(data: Any) -> Any:
+    return _encode_fields(_FIELDS_Capability_FileInput, data)
 
 _FIELDS_Capability_Reasoning: Dict[str, Any] = {
     "mode": ("mode", None),
@@ -11747,6 +12010,7 @@ def _encode_MemoryLayerInfo(data: Any) -> Any:
     return _encode_fields(_FIELDS_MemoryLayerInfo, data, _DROP_MemoryLayerInfo)
 
 _FIELDS_MemoryLayerSpec: Dict[str, Any] = {
+    "scope": ("scope", None),
     "description": ("description", None),
     "agent_id": ("agentId", None),
     "agentId": ("agentId", None),
@@ -11854,6 +12118,8 @@ def _encode_ModelSpec_Capability(data: Any) -> Any:
         return (lambda _v: _encode_ModelSpec_Capability_MidConversationTools(_v))(data)
     if tag == "structuredOutput":
         return (lambda _v: _encode_ModelSpec_Capability_StructuredOutput(_v))(data)
+    if tag == "fileInput":
+        return (lambda _v: _encode_ModelSpec_Capability_FileInput(_v))(data)
     return data
 
 def _encode_NotificationDestination(data: Any) -> Any:
@@ -12654,6 +12920,20 @@ _DROP_Widget = frozenset(("info", "state",))
 def _encode_Widget(data: Any) -> Any:
     return _encode_fields(_FIELDS_Widget, data, _DROP_Widget)
 
+_FIELDS_WidgetAttachmentsSpec: Dict[str, Any] = {
+    "max_files_per_message": ("maxFilesPerMessage", None),
+    "maxFilesPerMessage": ("maxFilesPerMessage", None),
+    "max_file_size_bytes": ("maxFileSizeBytes", None),
+    "maxFileSizeBytes": ("maxFileSizeBytes", None),
+    "max_context_size_bytes": ("maxContextSizeBytes", None),
+    "maxContextSizeBytes": ("maxContextSizeBytes", None),
+    "media_types": ("mediaTypes", None),
+    "mediaTypes": ("mediaTypes", None),
+}
+
+def _encode_WidgetAttachmentsSpec(data: Any) -> Any:
+    return _encode_fields(_FIELDS_WidgetAttachmentsSpec, data)
+
 _FIELDS_WidgetInfo: Dict[str, Any] = {
     "created_by": ("createdBy", (lambda _v: _encode_Profile(_v))),
     "createdBy": ("createdBy", (lambda _v: _encode_Profile(_v))),
@@ -12687,6 +12967,7 @@ _FIELDS_WidgetSpec: Dict[str, Any] = {
     "variationId": ("variationId", None),
     "origin_allowlist": ("originAllowlist", None),
     "originAllowlist": ("originAllowlist", None),
+    "attachments": ("attachments", (lambda _v: _encode_WidgetAttachmentsSpec(_v))),
 }
 
 def _encode_WidgetSpec(data: Any) -> Any:
@@ -13274,6 +13555,15 @@ _FIELDS_ModelSpec_Capability_StructuredOutput: Dict[str, Any] = {
 
 def _encode_ModelSpec_Capability_StructuredOutput(data: Any) -> Any:
     return _encode_fields(_FIELDS_ModelSpec_Capability_StructuredOutput, data)
+
+_FIELDS_ModelSpec_Capability_FileInput: Dict[str, Any] = {
+    "type": ("type", None),
+    "file_input": ("fileInput", (lambda _v: _encode_Capability_FileInput(_v))),
+    "fileInput": ("fileInput", (lambda _v: _encode_Capability_FileInput(_v))),
+}
+
+def _encode_ModelSpec_Capability_FileInput(data: Any) -> Any:
+    return _encode_fields(_FIELDS_ModelSpec_Capability_FileInput, data)
 
 _FIELDS_RevisionSnapshot_Agent: Dict[str, Any] = {
     "type": ("type", None),
