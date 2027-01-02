@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/cadenya/cadenya-python/compare/v1.18.0...v1.19.0) (2027-01-02)
+
+
+### Features
+
+* support shared agent memory layers and objective attachments ([#56](https://github.com/cadenya/cadenya-python/issues/56)) ([81a50de](https://github.com/cadenya/cadenya-python/commit/81a50deed7b0dd42a245e7cb6a7e97e9ed946b1b))
+
 ## [1.18.0](https://github.com/cadenya/cadenya-python/compare/v1.17.0...v1.18.0) (2026-12-29)
 
 
